@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一画一数 · 游戏拆解</title>
+<style>
+  :root{--paper:#f6f2ea;--ink:#26221d;--dim:#6f665b;--line:#ded5c6;--accent:#8a6a3c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.95;font-size:17px}
+  a{color:var(--accent)}
+  .top{position:sticky;top:0;z-index:5;background:rgba(246,242,234,.94);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);padding:10px clamp(16px,4vw,28px);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .top .back{text-decoration:none;font-size:14px;color:var(--dim)}
+  .top .back:hover{color:var(--ink)}
+  .top .sp{flex:1}
+  .top a.go{text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink)}
+  .top a.go.pri{background:#efe5d3;border-color:#d8c7a8}
+  .layout{display:grid;grid-template-columns:1fr;max-width:1180px;margin:0 auto}
+  @media(min-width:1000px){.layout{grid-template-columns:250px minmax(0,1fr)}}
+  nav.side{display:none;position:sticky;top:52px;align-self:start;padding:26px 18px 40px;max-height:calc(100vh - 52px);overflow:auto}
+  @media(min-width:1000px){nav.side{display:block}}
+  nav.side a{display:block;text-decoration:none;color:var(--dim);font-size:14px;line-height:1.6;padding:6px 10px;border-left:2px solid transparent}
+  nav.side a:hover{color:var(--ink);border-left-color:#d8c7a8;background:rgba(0,0,0,.02)}
+  main{max-width:760px;padding:clamp(20px,4vw,40px) clamp(16px,4vw,28px) 80px;margin:0 auto}
+  h1{font-size:clamp(26px,4vw,34px);line-height:1.3;margin:.2em 0 .6em}
+  h2{font-size:clamp(20px,2.6vw,24px);margin:2em 0 .7em;padding-bottom:.35em;border-bottom:1px solid var(--line)}
+  h3{font-size:18px;margin:1.6em 0 .5em}
+  h4{font-size:16px;margin:1.2em 0 .4em;color:var(--dim)}
+  p{margin:.7em 0}
+  ul,ol{margin:.7em 0;padding-left:1.5em}
+  li{margin:.3em 0}
+  blockquote{margin:1em 0;padding:.6em 1em;border-left:3px solid #d8c7a8;background:rgba(0,0,0,.025);color:var(--dim)}
+  code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-size:.92em}
+  pre{background:#efe9dd;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13.5px;line-height:1.6}
+  pre code{background:none;padding:0}
+  hr{border:none;border-top:1px solid var(--line);margin:2em 0}
+  .tbl{overflow:auto;margin:1em 0;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:rgba(0,0,0,.04);font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  @media print{.top,nav.side{display:none}body{background:#fff}main{max-width:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="../index.html">← 作品集</a>
+  <div class="sp"></div>
+  <a class="go" href="../index.html">全部作品</a>
+  <a class="go pri" href="play.html">在线试玩</a>
+</div>
+<div class="layout">
+  <nav class="side">
+<a href="#h-2k4q0">一、项目概述</a>
+<a href="#h-3m9z1">二、目标玩家与体验目标</a>
+<a href="#h-5t7c3">三、核心循环</a>
+<a href="#h-7y1b8">四、系统拆解</a>
+<a href="#h-9p2n4">五、数值与平衡</a>
+<a href="#h-1r6v0">六、美术与表现</a>
+<a href="#h-4c8d2">七、当前进度与后续计划</a>
+  </nav>
+  <main>
+<h1>一画一数 · 游戏拆解</h1>
+
+<blockquote>线上完整版设计稿以仓库内的 <a href="../yihua/design.md">design.md</a> 为准；本页是可读版本，内容和设计稿保持一致的章节结构。</blockquote>
+
+<h2>一、项目概述</h2>
+<h3>1.1 是什么</h3>
+<p>一画一数是一款以数学定理和公式作为生产机器的单机流水线自动化游戏。</p>
+<p>草稿纸是有限的工厂用地，数字是原料与产物，公式卡与定理卡是加工机器。玩家把机器和数字牌自由摆在草稿纸上，用接口连线让数字在机器之间自动流转；从手写一个 1 开始，逐步搭出能自动运转甚至自行增殖的数学产线，完成订单，并研究解锁新的定理机器。</p>
+<p>它不靠答题闯关，也不靠抽牌肉鸽。核心乐趣在摸清每一条公式与定理的脾气，设计出一套能自己转起来、还能自己长大的工厂。</p>
+
+<h2>二、目标玩家与体验目标</h2>
+<p>面向喜欢自动化建造、喜欢数学、享受“把零散的部件拼成一台会自己工作的机器”的玩家。不要求玩家会高等数学，但要求玩家愿意动手试、愿意读机器的规则。</p>
+<p>体验目标是：一张不大的纸，一台自己搭出来的机器，它开始转起来的那一刻，玩家会想再往里投一个数字。</p>
+
+<h2>三、核心循环</h2>
+<p>研究、搭建、生产、交付，构成一轮。</p>
+<p>研究：在空白的研究台上摆出定理成立的形式，消耗数字牌解锁对应的机器卡。</p>
+<p>搭建：把机器卡与数字牌拖到草稿纸上，接好输出口与输入口。</p>
+<p>生产：点开始，机器一轮一轮自动消耗输入、生产输出，数字沿线路流向下一台机器。</p>
+<p>交付：订单要求的数字攒够后手动交付，换取新的研究材料与更大的草稿纸空间。</p>
+<p>再回到研究，解锁更复杂、更能自我循环的定理机器。每一轮都比上一轮更快、更省、更自动。</p>
+
+<h2>四、系统拆解</h2>
+<h3>4.1 数字与牌</h3>
+<p>数字以牌的形式存在，同一种数字可以堆叠，最多十张。草稿纸上没有格子，牌的摆法是自由的，接口靠拉线连接。0 也是正常数字，不会被自动消掉。</p>
+<h3>4.2 机器</h3>
+<p>每台机器只做一种运算。早期的加法机、乘法机需要玩家把数字拖进它的空方框；后面的定理机器会一次读入一对数，给出对应的结果组合。每台机器有自己的输入口与输出口，输出按数字种类分道，同一种结果无论多少张都走同一个口。</p>
+<h3>4.3 研究台</h3>
+<p>科技树上的机器在解锁前只显示名字。点进去是一张新的草稿纸，旁边是背包，玩家要把自己已经造出来的数字牌拖出来，摆出这个定理成立的形式。点研究时才判定，摆对了就消耗掉这些牌并解锁机器卡；摆错了可以继续改。像最大公约数这样不容易写成等式的，就改成左右两框：左边输入、右边输出，给出一组成立的例子即可。</p>
+<h3>4.4 杨辉机</h3>
+<p>第一台能自己养自己的机器。解锁它之前，得在研究台上把杨辉三角的前五行完整摆出来，一共十五张牌，其中九个 1 得自己准备。解锁后它吃进一个 2，吐出 1、2、1；把吐出来的 2 接回输入口当种子，它就能一直转下去，每轮多给两个 1。之后的工厂都从这台机器开始。</p>
+
+<h2>五、数值与平衡</h2>
+<p>数值以“一张牌值多少产出”“一轮生产消耗多少输入”为单位核算，目标是让每一种定理机器都在某个阶段是不可替代的，同时不让任何一台机器能够无限放大收益。</p>
+<p>杨辉机是第一道平衡关卡：它必须能自我维持，但不能在所有速度下都无成本地供给无限数字，否则整个游戏会退化成挂机。做法是给它的循环设一个输入门槛，并把产出的一部分消化在订单与升级里。</p>
+
+<h2>六、美术与表现</h2>
+<p>整体是旧草稿纸的质感：纸面有格线、有橡皮痕，数字牌像手写纸条，机器像用铅笔画出来的小装置。界面尽量不堆装饰，把注意力留给纸面上流动的数字。</p>
+
+<h2>七、当前进度与后续计划</h2>
+<p>已有一个可玩的原型：能搭线、能生产、能研究并解锁杨辉机，能交付订单。原型是单文件网页，不依赖服务器。</p>
+<p>后续计划包括：补齐更多的定理机器与订单类型；把研究台的判定做得更宽容；给草稿纸加上更明确的“有限空间”反馈；继续打磨数值，让进度曲线更平顺。</p>
+
+  </main>
+</div>
+</body>
+</html>

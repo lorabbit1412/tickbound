@@ -1,0 +1,3288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>巨钟 · Demo</title>
+<style>
+  :root{
+    --bg:#101216; --panel:#191c22; --line:rgba(255,255,255,.10);
+    --text:#e6eaf1; --dim:#8b93a1;
+    --plain:#3a4048; --sand:#7a6240; --ice:#3f6f8f; --wind:#4a7563;
+    --player:#ffd24a; --monster:#e05c5c; --chase:#ff8a3d; --extract:#63d28a; --collapsed:#0a0c0e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:manipulation;overscroll-behavior:none}
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #hud{flex:none;padding:6px 10px 5px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .row1{display:flex;align-items:baseline;gap:10px}
+  .row2{display:flex;align-items:baseline;gap:9px;margin-top:2px}
+  .stat{display:flex;align-items:baseline;gap:2px;white-space:nowrap}
+  .stat .k{font-size:9px;color:var(--dim)}
+  .stat .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .v.sm{font-size:11px}
+  .stat .v.bump{color:#ffd24a}
+  #moon{margin-left:auto;font-size:10px;color:var(--dim);padding:2px 7px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+  #moon.warn{color:#ffb84a;border-color:rgba(255,184,74,.5)}
+  #moon.now{color:#ff6b6b;border-color:rgba(255,107,107,.6);background:rgba(255,107,107,.12)}
+  body.no-tension #sta-stat, body.no-tension #bar{display:none}
+  #bar{height:3px;background:#2a2f38;border-radius:2px;margin-top:4px;overflow:hidden}
+  #barfill{height:100%;width:100%;background:linear-gradient(90deg,#63d28a,#ffd24a);transition:width .2s}
+  #zone{flex:none;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
+    padding:3px 8px;font-size:10px;color:var(--dim);background:#15181d;border-bottom:1px solid var(--line)}
+  #zone b{color:var(--text);font-weight:600}
+  #zone .key{color:#ffd24a}
+  #board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px;overflow:hidden;position:relative}
+  #say{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:12;
+    max-width:min(92vw,420px);padding:5px 13px;border-radius:999px;
+    background:rgba(10,12,16,.9);border:1px solid rgba(255,210,74,.38);color:#ffd24a;
+    font-size:12px;line-height:1.4;text-align:center;white-space:nowrap;
+    opacity:0;transition:opacity .25s;pointer-events:none}
+  #say.show{opacity:1}
+  #card{position:absolute;right:6px;bottom:6px;z-index:12;max-width:min(84vw,260px);
+    background:rgba(10,12,16,.94);border:1px solid var(--line);border-radius:10px;padding:7px 10px;
+    font-size:11px;line-height:1.6;color:var(--dim);
+    opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+  #card.show{opacity:1;transform:none;pointer-events:auto}
+  #tuthint{position:absolute;left:6px;top:6px;z-index:11;display:none;
+    font-size:10px;color:var(--dim);background:rgba(10,12,16,.72);
+    border:1px solid var(--line);border-radius:8px;padding:3px 8px;pointer-events:none}
+  #tuthint.show{display:block}
+  #tutbar{position:absolute;right:6px;top:6px;z-index:11;display:none;align-items:center;gap:8px}
+  #tutbar.show{display:flex}
+  #tutbar-step{font-size:11px;color:#c9cdd4;background:rgba(10,12,16,.72);
+    border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+  #tut-skip{font-size:11px;padding:4px 10px;min-height:28px}
+  #go-why{font-size:11px;color:#8a8f98;text-align:center;margin-top:2px;min-height:14px}
+  #m-perks{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  #m-perks button{font-size:12px;padding:6px 10px}
+  #m-perks button.owned{outline:2px solid #ffd24a}
+  #m-perks button:disabled{opacity:.35}
+  .note{font-size:11px;color:#8a8f98;margin:4px 0}
+  #m-best{font-size:11px;color:#9aa0aa;margin-top:10px;text-align:left;line-height:1.6}
+  #card b{color:var(--text);font-size:12px}
+  #card .sym{display:inline-block;min-width:18px;text-align:center;font-weight:700;margin-right:5px}
+  #cam{position:relative; --gridw:min(96vw,52vh); width:var(--gridw); aspect-ratio:1;
+    overflow:hidden; border-radius:10px}  #grid,#grid2{
+    --n:10;
+    position:absolute; inset:0;
+    display:grid; grid-template-columns:repeat(var(--n),1fr); grid-template-rows:repeat(var(--n),1fr);
+    gap:1px; background:rgba(255,255,255,.07); padding:3px; border-radius:10px;
+    will-change:transform,opacity;
+  }
+  #grid2{opacity:1; pointer-events:none}
+  #skel{position:absolute; inset:0; display:grid;
+    grid-template-columns:repeat(var(--n),1fr); grid-template-rows:repeat(var(--n),1fr);
+    gap:1px; padding:3px; border-radius:10px; pointer-events:none}
+  .skel-cell{background:rgba(255,255,255,.045); border-radius:3px}
+  .cell{border-radius:3px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-width:0; min-height:0; line-height:1;
+    font-size:calc(var(--gridw) / var(--n) * 0.54); font-weight:700; position:relative; overflow:hidden}
+  .cell.plain{background:var(--plain)}
+  .cell.sand{background:var(--sand)}
+  .cell.ice{background:var(--ice)}
+  .cell.wind{background:var(--wind)}
+  .cell.echo{background:#4a3f6b}
+  .cell.sticky{background:#6b5535}
+  .cell.obstacle{background:#05070a}
+  .cell.tide{background:#2f6b8a}
+  .cell.tide.sealed{background:#161d26}
+  .cell.collapsed{background:var(--collapsed);box-shadow:inset 0 0 0 1px #1b1f25}
+  .cell.extract{box-shadow:inset 0 0 0 2px var(--extract)}
+  .cell.goal{box-shadow:inset 0 0 0 2px rgba(99,210,138,.7)}
+  /* 对话压在棋盘上（贴在棋盘下缘），不和控制区抢位置 */
+  #talk{position:absolute;left:5px;right:5px;bottom:5px;z-index:20;display:none;
+    align-items:flex-end;gap:8px}
+  #talk.show{display:flex}
+  #talk .ava{width:52px;height:52px;flex:none;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#7a6240,#2b2419);
+    border:2px solid rgba(255,210,74,.6);display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;color:#ffd24a;box-shadow:0 3px 10px rgba(0,0,0,.55)}
+  #talk .bubble{position:relative;flex:1;min-width:0;background:rgba(12,15,20,.94);
+    border:1px solid rgba(255,210,74,.45);border-radius:13px;padding:9px 12px 7px;
+    box-shadow:0 6px 18px rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+  #talk .bubble::before{content:'';position:absolute;left:-7px;bottom:18px;width:13px;height:13px;
+    background:rgba(12,15,20,.94);border-left:1px solid rgba(255,210,74,.45);
+    border-bottom:1px solid rgba(255,210,74,.45);transform:rotate(45deg)}
+  #talk .who{font-size:11px;color:#ffd24a;margin-bottom:3px;letter-spacing:.05em}
+  /* 师傅说到某个界面元素时，那个元素描边高亮 */
+  .talk-hl{outline:2px solid #ffd24a;outline-offset:-2px;border-radius:6px;
+    animation:talkhl 1s ease-in-out infinite}
+  @keyframes talkhl{0%,100%{outline-color:rgba(255,210,74,.40)}50%{outline-color:#ffd24a}}
+  body.no-anim .talk-hl,body.no-anim #say,body.no-anim *{animation-duration:0s !important;transition-duration:0s !important}
+  #talk #talk-text{font-size:16px;line-height:1.7;color:var(--text);min-height:24px}
+  #talk #talk-next{margin-top:8px;float:right;font-size:14px;padding:10px 20px;min-height:44px;border-radius:9px;
+    border:1px solid rgba(255,210,74,.45);background:rgba(255,210,74,.14);color:#ffd24a;
+    font-family:inherit;cursor:pointer}
+  .cell.guarded{box-shadow:inset 0 0 0 2px #ff6b6b}
+  .cell.aware{box-shadow:inset 0 0 0 1px rgba(255,138,61,.22)}
+  .cell.rich{box-shadow:inset 0 0 0 1px rgba(255,215,120,.8)}
+  .cell i{font-style:normal;font-size:calc(var(--gridw) / var(--n) * 0.3);opacity:.9;font-weight:600;margin-top:1px}
+  .p{color:var(--player)} .m{color:var(--monster)} .mc{color:var(--chase)} .e{color:var(--extract)} .g{color:#ff6b6b}
+  .frozen{opacity:.45;filter:saturate(.2)}
+  #mid{flex:none;padding:0 10px}
+  #tilebox{flex:none;border-top:1px solid rgba(255,255,255,.12);background:#1d222a}
+  #tilebox-head{display:flex;align-items:center;justify-content:space-between;
+    padding:5px 12px;font-size:10px;color:var(--dim);cursor:pointer}
+  #tilebox-head #tilebox-arrow{color:#ffd24a}
+  #tilebox-body{display:none;max-height:34vh;overflow-y:auto;padding:0 10px 8px}
+  #tilebox.open #tilebox-body{display:grid;grid-template-columns:1fr;gap:3px}
+  @media (min-width:560px){ #tilebox.open #tilebox-body{grid-template-columns:1fr 1fr} }
+  .tb-item{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.4;padding:2px 0}
+  .tb-item .sw{width:14px;height:14px;border-radius:3px;flex:none;display:inline-block}
+  .tb-item b{color:var(--text);font-weight:600;min-width:44px;flex:none}
+  .tb-item span{color:var(--dim)}
+  .tb-item em{color:#ffb84a;font-style:normal}
+  #queue{display:flex;gap:2px;align-items:center;height:22px;overflow:hidden}
+  #queue .slot{position:relative;width:16px;height:20px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.05);border-radius:4px;font-size:10px;font-weight:700;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  #queue .slot.cur{outline:2px solid #ffd24a;outline-offset:1px;box-shadow:0 0 8px rgba(255,210,74,.8)}
+  .slot.on{background:rgba(255,210,74,.20);color:#ffd24a;box-shadow:inset 0 0 0 1px rgba(255,210,74,.45)}
+  #queue .slot i{position:absolute;right:1px;bottom:-1px;font-size:6px;font-style:normal;opacity:.6}
+  #queue .cnt{margin-left:5px;font-size:11px;font-weight:700;white-space:nowrap}
+  #queue .cnt.full{color:#ffb84a}
+  #fx{display:flex;gap:6px;padding:3px 0 2px;font-size:10px;color:#7fd4ff;min-height:16px;flex-wrap:wrap}
+  #fx span{padding:1px 6px;border-radius:20px;background:rgba(127,212,255,.13);border:1px solid rgba(127,212,255,.3)}
+  #tools{display:flex;gap:5px;padding:2px 0}
+  #tools button{flex:1;max-width:110px;font-size:10px;padding:5px 0;border-radius:8px}
+  #tools button.on{background:rgba(127,212,255,.18);border-color:rgba(127,212,255,.5)}
+  #legend{display:flex;gap:7px;font-size:9px;color:var(--dim);padding:2px 0;flex-wrap:wrap;align-items:center}
+  #legend button{font-size:9px;padding:2px 5px;border-radius:6px}
+  #legend .sp{margin-left:auto}
+  #bottom{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 10px 12px;
+    background:#1b2027;border-top:1px solid rgba(255,255,255,.08)}
+  #dpad{--s:clamp(44px,5.5vh,54px);display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));gap:4px}
+  #dpad button{width:var(--s);height:var(--s);border-radius:12px;font-size:calc(var(--s)*.42);
+    background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.30);
+    display:flex;align-items:center;justify-content:center;color:var(--text);font-family:inherit;cursor:pointer}
+  #dpad button:active{background:rgba(255,255,255,.32)}
+  #dpad button:disabled{opacity:1;cursor:not-allowed}
+  #dpad .up{grid-area:1/2} #dpad .left{grid-area:2/1} #dpad .right{grid-area:2/3} #dpad .down{grid-area:3/2}
+  #dpad .waitbtn{grid-area:2/2;width:var(--s);height:var(--s);border-radius:12px;
+    font-size:calc(var(--s)*.34);color:var(--text);font-weight:700;
+    background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.30);flex-direction:column;line-height:1}
+  #dpad .waitbtn kbd{font-family:inherit;font-size:9px;font-weight:600;opacity:.55;margin-top:2px}
+  #acts{display:flex;flex-direction:column;gap:5px;width:min(37vw,145px)}
+  #acts .line{display:flex;gap:5px}
+  #acts button{flex:1;font-family:inherit;color:var(--text);cursor:pointer;
+    border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.15);border-radius:10px;padding:8px 0;font-size:11px}
+  #acts button:active{background:rgba(255,255,255,.28)}
+  #acts button:disabled{opacity:1;cursor:not-allowed}
+  #go{padding:13px 0 !important;font-size:16px !important;font-weight:800;
+    background:rgba(63,138,94,.78) !important;border-color:rgba(99,210,138,.60) !important}
+  #retreat{background:rgba(99,210,138,.34) !important;border-color:rgba(99,210,138,.66) !important}
+  #log{flex:none;height:30px;overflow:hidden;font-size:9px;line-height:1.6;color:#b6bdc9;padding:0 10px}
+  #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .warn{color:#ffb84a}.bad{color:#ff6b6b}.good{color:#63d28a}
+  #door-stage{position:relative;display:flex;gap:8px;padding:8px 0;margin:6px 0}
+  .dcell{width:64px;height:64px;border-radius:10px;background:#242932;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a8f98;position:relative;overflow:hidden}
+  .dcell.sand{background:#7a6240}
+  .dcell.sand::after{content:'磨屑';color:#ffd9a0}
+  .dgear{background:#1d232b;box-shadow:inset 0 0 0 2px #63d28a}
+  #dnotch{position:absolute;inset:0;transition:transform .36s ease-out}
+  #dnotch::before{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);
+    width:34px;height:10px;background:#63d28a;border-radius:0 0 6px 6px}
+  #dnotch.hot::before{background:#ffd24a}
+  .dgear.ok{box-shadow:inset 0 0 0 3px #63d28a}
+  .dgear.no{box-shadow:inset 0 0 0 3px #ff6b6b}
+  #dplayer{position:absolute;top:31px;left:23px;width:18px;height:18px;border-radius:50%;background:#ffd24a;
+    box-shadow:0 0 10px rgba(255,210,74,.7);transition:left .3s ease-out}
+  #door-tip{font-size:12px;color:#8a8f98;min-height:18px}
+  #door-tip.warn{color:#ffd24a}
+  #door-log{font-size:12px;color:#c9cdd4;min-height:18px;margin-top:6px}
+  #door-pages{font-size:11px;color:#8a8f98;margin-top:8px}
+  .drow{display:flex;gap:8px;margin-top:10px}
+  .sheet{position:fixed;inset:0;z-index:40;background:rgba(8,10,13,.95);display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;z-index:20}
+  .sheet.show{display:flex}
+  .sheet h2{margin:0;font-size:18px}
+  .sheet p{margin:0;color:var(--dim);font-size:12px;text-align:center;line-height:2}
+  .sheet .rules{font-size:11px;color:var(--dim);line-height:1.95;text-align:left;max-width:340px}
+  .sheet button{padding:10px 26px;font-size:14px;margin-top:4px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);font-family:inherit}
+  #battle{background:rgba(6,8,11,.93);gap:8px}
+  .bhead{display:flex;gap:24px;align-items:flex-start;width:min(92vw,420px)}
+  .bside{flex:1;display:flex;flex-direction:column;gap:3px}
+  .bside .nm{font-size:12px;color:var(--dim)}
+  .bside .hpbar{height:6px;background:#262b33;border-radius:3px;overflow:hidden}
+  .bside .hpfill{height:100%;width:100%;transition:width .18s}
+  .bside.mine .hpfill{background:linear-gradient(90deg,#63d28a,#a8e063)}
+  .bside.foe .hpfill{background:linear-gradient(90deg,#e05c5c,#ff8a3d)}
+  .bside .hpn{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .bside.mine .nm{color:#ffd24a}
+  .bside.foe .nm{color:#ff8a3d}
+  #bmap{width:min(92vw,420px);height:min(24vh,140px);overflow-y:auto;font-size:11px;line-height:1.75;
+    background:rgba(255,255,255,.03);border-radius:8px;padding:6px 9px;color:var(--dim)}
+  #bmap div{padding:1px 0}
+  #bmap .hit{color:#e6eaf1}
+  #bmap .crit{color:#ffd24a;font-weight:700}
+  #bmap .miss{color:#7d8695}
+  .bspeed{display:flex;gap:6px}
+  .bspeed button{padding:5px 12px;font-size:11px;border-radius:8px}
+  .bspeed button.on{background:rgba(255,210,74,.18);border-color:rgba(255,210,74,.5);color:#ffd24a}
+  #bresult{display:none;flex-direction:column;align-items:center;gap:6px}
+  #bresult.show{display:flex}
+  #bresult .rt{font-size:24px;font-weight:800;letter-spacing:.1em}
+  #bresult .rt.win{color:#63d28a}
+  #bresult .rt.lose{color:#ff6b6b}
+  #bresult .rs{font-size:12px;color:var(--dim);text-align:center;line-height:1.9}
+  #dev .devrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:340px}
+  #dev button{font-size:12px;padding:8px 12px}
+  /* 足迹编号：叠在格子左上角 */
+  .cell{position:relative}
+  /* 单步提示条 */
+  /* 单步暂停：把棋盘上的怪圈出来，提醒它们刚动过 */
+  /* v3.0 事件卡（导师卡片）：底部抽屉式，不遮棋盘主体；点击「知道了」消失 */
+  #coachcard{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:16vh;z-index:70;max-width:min(92vw,560px);background:#1b2027;border:1px solid rgba(255,210,74,.55);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.55);padding:12px 16px 10px;color:var(--text)}
+  #coachcard.show{display:block}
+  #coachcard .cc-k{font-size:12px;color:#ffd24a;letter-spacing:.1em;margin-bottom:4px}
+  #coachcard .cc-t{font-size:16px;line-height:1.6}
+  #coachcard .cc-b{margin-top:8px;text-align:right}
+  #coachcard .cc-b button{background:rgba(255,210,74,.18);border:1px solid rgba(255,210,74,.6);color:#ffd24a;border-radius:10px;padding:6px 16px;font-size:14px}
+  /* 导师卡片：目标元素挖洞高亮（其余地方压暗） */
+  .coach-target{position:relative;z-index:65;box-shadow:0 0 0 9999px rgba(0,0,0,.55),0 0 0 2px #ffd24a !important;border-radius:8px}
+  #coachcard{z-index:80}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="row1">
+      <div class="stat" id="sta-stat"><span class="k">张力</span><span class="v" id="s-sta">60</span></div>
+      <div class="stat"><span class="k">攻击</span><span class="v" id="s-atk">4</span></div>
+      <div class="stat"><span class="k">生命</span><span class="v sm" id="s-hp">20</span></div>
+      <div class="stat"><span class="k">暴击</span><span class="v sm" id="s-crit">8%</span></div>
+      <div class="stat"><span class="k">闪避</span><span class="v sm" id="s-dodge">8%</span></div>
+      <div id="moon">报时 —</div>
+    </div>
+    <div class="row2">
+      <div class="stat"><span class="k">轮</span><span class="v sm" id="s-round">1</span></div>
+      <div class="stat"><span class="k">最深</span><span class="v sm" id="s-depth">0</span></div>
+      <div class="stat"><span class="k">刻位</span><span class="v sm" id="s-rope">10</span></div>
+      <div class="stat"><span class="k">齿拍</span><span class="v sm" id="s-tick">0</span></div>
+      <div class="stat"><span class="k">战斗</span><span class="v sm" id="s-speed">原速</span></div>
+    </div>
+    <div id="bar"><div id="barfill"></div></div>
+  </div>
+  <div id="zone">
+    <span>区域 <b id="zone-name">平地</b></span>
+    <span id="zone-wind">风 —</span>
+    <span id="zone-exit">表冠 —</span>
+    <span id="zone-stam">补给点 —</span>
+    <span id="zone-step">还能走 — 步</span>
+  </div>
+  <div id="board"><div id="cam"><div id="skel"></div><div id="grid2"></div><div id="grid"></div>
+      <div id="talk">
+        <div class="ava">匠</div>
+        <div class="bubble">
+          <div class="who">师傅</div>
+          <div id="talk-text">……</div>
+          <button id="talk-next">继续 ▸</button>
+        </div>
+      </div>
+    </div>
+    <div id="say"></div>
+    <div id="card"></div>
+    <div id="tuthint">退格 撤销 · Esc 清空</div>
+    <div id="tutbar"><span id="tutbar-step">第 1 幕</span><button id="tut-skip">跳过教程</button></div>
+  </div>
+  <div id="tilebox">
+    <div id="tilebox-head">
+      <span>地块与物资一览</span>
+      <span id="tilebox-arrow">▾ 展开</span>
+    </div>
+    <div id="tilebox-body">
+      <div class="tb-item"><i class="sw" style="background:#3a4048"></i><b>钢面</b><span>抛光钢板。齿距标准，一切正常。走一格 −1 张力。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#7a6240"></i><b>磨屑</b><span>齿根积灰。砂砾卡齿，要多顶一次。<em>照常 −1 张力，但轮系多走一拍。</em></span></div>
+      <div class="tb-item"><i class="sw" style="background:#3f6f8f"></i><b>油面</b><span>深蓝油光。打滑时停不住，只能顺着滑。滑至无法前进，不推世界时钟。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#4a7563"></i><b>风口</b><span>淡青气浪。格上箭头是固定风向。踩上被吹开 1 格，不推世界时钟。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#05070a"></i><b>墙</b><span>机壳与隔板。不可通行，撞上则剩余刻位作废。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#2f6b8a"></i><b>定时闸</b><span>擒纵叉抬一下放行，落一下锁死。每 2~3 轮开合一次。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #63d28a"></i><b>转齿</b><span>齿盘只往一个方向转，齿隙定死在齿数上。每齿拍转 90°。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#4a3f6b"></i><b>回摆</b><span>发条回弹。踩上把最近两条刻位再走一遍，不多花张力。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#6b5535"></i><b>毛刺</b><span>毛刺挂住爪，第一次只压弯。两条同向指令才脱得开。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #63d28a"></i><b>表冠</b><span>唯一出入口。站上拧开，带走物资。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #ff6b6b"></i><b>擒纵叉守卫</b><span>最后一道校验。深度 60 外的表冠由它把守，打赢才能走。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#1a1d22"></i><b>空齿</b><span>压凹的齿位。离开时塌陷、不可通行，格上显示剩余轮数，3 轮后复原。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#ff7b54"></i><b>硬齿</b><span>带斜齿的钢片。攻击 +1（淬火件 +2）。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#ff8fa3"></i><b>缓冲簧</b><span>一圈小弹簧。生命 +6（淬火件 +12）。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#ffd24a"></i><b>锋口</b><span>磨尖的三角齿尖。暴击 +6%（淬火件 +12%）。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#7fd4ff"></i><b>润滑油</b><span>一小瓶油。踩上油面不打滑，当普通钢面走。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#63d28a"></i><b>上弦器</b><span>现场补一段弦。张力 +18（淬火件 +30）。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#a8e063"></i><b>备用发条</b><span>多盘一根。张力上限 +15 并回 15（淬火件 +30 / +30）。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#9bb8ff"></i><b>棘爪</b><span>棘爪一卡，轮就不转。毛刺与空齿对你无效。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#b28cff"></i><b>消音毡</b><span>垫了毡，齿轮不响。巡游机的感知从 4 格降到 2 格。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#ffb84a"></i><b>反向齿</b><span>反齿一咬，风就推不动。免疫摆轮风与风口。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 1px #ffd878"></i><b>淬火件</b><span>有金边，效果比基础版更强。齿轮箱战利品与部分沙地物资是淬火件。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #a86bff"></i><b>齿轮箱</b><span>密封的圆盒，物资没被人摸过。四面墙 + 2~4 道转齿，内必有淬火件。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #e05c5c"></i><b>大摆锤</b><span>一遍遍摆同一个弧度，路线是死的。下方数字为胜率。</span></div>
+      <div class="tb-item"><i class="sw" style="background:#3a4048;box-shadow:inset 0 0 0 2px #ff8a3d"></i><b>巡游机</b><span>巡游觅敌，看见游丝就追。4 格内朝你移动，6 齿拍后放弃。</span></div>
+    </div>
+  </div>
+  <div id="mid">
+    <div id="queue"><span class="slot"></span></div>
+    <div id="fx"></div>
+    <div id="tools">
+      <button data-tool="freeze" disabled>定身 ×0</button>
+      <button data-tool="cloak" disabled>隐身 ×0</button>
+      <button data-tool="bait" disabled>诱饵 ×0</button>
+    </div>
+    <div id="legend">
+      <span><b style="color:#ffd24a">●</b>你</span>
+      <span><b style="color:#e05c5c">巡</b>大摆锤</span>
+      <span><b style="color:#ff8a3d">追</b>巡游机</span>
+      <span><b style="color:#63d28a">★</b>表冠</span>
+      <span><b style="color:#ff6b6b">守</b>擒纵叉</span>
+      <span><b style="color:#8fd8ff">汐</b>定时闸</span>
+      <span><b style="color:#b28cff">回</b>回摆</span>
+      <span><b style="color:#e8c47a">粘</b>毛刺</span>
+      <span class="sp"></span>
+                  <button id="tg">预告 关</button>
+            <button id="anim">动效 开</button>
+<button id="help">规则</button>
+    </div>
+  </div>
+  <div id="log"></div>
+  <div id="bottom">
+    <div id="dpad">
+      <button class="up" data-d="U">↑</button>
+      <button class="left" data-d="L">←</button>
+      <button class="waitbtn" id="wait" data-cmd="W">等<kbd>␣</kbd></button>
+      <button class="right" data-d="R">→</button>
+      <button class="down" data-d="D">↓</button>
+    </div>
+    <div id="acts">
+      <div class="line"><button id="undo" disabled>撤销</button><button id="clear" disabled>清空</button></div>
+      <div class="line"><button id="retreat" disabled>拧表冠</button><button id="endround" disabled>过轮</button></div>
+      <button id="go" disabled>松手</button>
+  <div id="go-why">先刻位，再松手</div>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="battle">
+  <div class="bhead">
+    <div class="bside mine">
+      <div class="nm">你</div>
+      <div class="hpbar"><div class="hpfill" id="b-php"></div></div>
+      <div class="hpn" id="b-phpn">20 / 20</div>
+    </div>
+    <div class="bside foe">
+      <div class="nm" id="b-fname">大摆锤</div>
+      <div class="hpbar"><div class="hpfill" id="b-mhp"></div></div>
+      <div class="hpn" id="b-mhpn">16 / 16</div>
+    </div>
+  </div>
+  <div id="bmap"></div>
+  <div class="bspeed">
+    <button data-sp="1" class="on">原速</button>
+    <button data-sp="2">2 倍</button>
+    <button data-sp="0">跳过</button>
+  </div>
+  <div id="bresult">
+    <div class="rt" id="b-rt"></div>
+    <div class="rs" id="b-rs"></div>
+    <button id="bdone">确认</button>
+  </div>
+</div>
+<div class="sheet show" id="menu">
+  <h2>巨钟</h2>
+  <p>零件 <b id="m-parts">0</b>　带回来的零件能换下一趟的起手</p>
+  <div id="m-perks">
+    <button data-perk="tension">张力上限 +5（0/3）</button>
+    <button data-perk="rope">刻位上限 +1（0/2）</button>
+    <button data-perk="atk">起手攻击 +1（0/3）</button>
+    <button data-perk="item">开局带一件淬火件（0/1）</button>
+  </div>
+  <p id="m-perk-note" class="note">点一下买，永久生效，每趟开局自动带上</p>
+  <p id="m-last" class="note"></p>
+  <button id="m-tutorial">新手教程</button>
+  <button id="m-play">开始游戏</button>
+  <button id="m-continue" style="display:none">继续上一趟</button>
+  <div id="m-best"></div>
+</div>
+<div class="sheet" id="door">
+  <h2>门怎么转</h2>
+  <div id="door-tip">看它转。</div>
+  <div id="door-stage">
+    <div class="dcell" id="dc0"></div>
+    <div class="dcell" id="dc1"></div>
+    <div class="dcell dgear" id="dc2"><div id="dnotch"></div></div>
+    <div class="dcell" id="dc3"></div>
+    <div id="dplayer"></div>
+  </div>
+  <div id="door-log"></div>
+  <div id="door-pages">第 1 / 2 页</div>
+  <div class="drow">
+    <button id="door-prev" disabled>上一页</button>
+    <button id="door-next">下一页</button>
+    <button id="door-ok" style="display:none">知道了</button>
+  </div>
+</div>
+<div class="sheet" id="over">
+  <h2 id="over-title"></h2>
+  <p id="over-body"></p>
+  <button id="restart">换一根</button>
+</div>
+<div class="sheet" id="tutdone">
+  <h2>教程完成</h2>
+  <p id="tutdone-body">你已掌握刻位、张力与齿隙等待。<br>接下来的路程更长。</p>
+  <button id="tutdone-play">开始游戏</button>
+  <button id="tutdone-menu">回主菜单</button>
+</div>
+<div class="sheet" id="rules">
+  <h2>规则</h2>
+  <div class="rules">
+    · 排指令：点击方向键，或按键盘 WASD / 方向键。单轮上限为刻位数，按【松手】一次执行。<br>· 键盘：空格=等，回车=松手，退格=撤销，Esc=清空，R=拧表冠，T=预告，F=战斗速度。<br>
+    · <b>张力在松手时结算</b>：每条指令扣 1 点，中途失败不退还。磨屑不额外扣除。<br>· 张力可为负；<b>轮末张力 ≤ 0 即本趟结束</b>。<br>
+    · 移动受阻（墙／边界／空齿／齿隙未对）→ <b>本轮剩余指令全部作废，直接进入下一轮</b>。<br>
+    · 走过的格子塌陷为<b>空齿</b>，不可再进入；3 齿拍后复原。<br>
+    · 玩家走一步，怪物与机关走一拍；【等】原地停一拍，消耗 1 点张力。<br>
+    · <b>磨屑</b>：一条指令使世界走两拍（怪物多动一次、转齿多转一格），是等待齿隙最省的走法。<br>
+    · <b>油面</b>：踩上后沿方向持续滑行，直至无法前进。一块就起滑；不耗张力、不推世界时钟；滑过的格子照常结算（物资、磨屑、风口），撞到怪物就停在前面打。<br>
+    · <b>风口</b>：踩上即被吹开，格内箭头为方向。吹不推世界时钟，转齿不会随之转动。<br>
+    · 进入战斗：<b>胜利不扣张力</b>，掉落一件物资，怪物消失；失败扣除张力，且无法通过。<br>
+    · 掉落概率（固定表，没有暗改）：硬齿 30%／缓冲簧 18%／上弦器 10%／备用发条 8%／锋口 9%／润滑油 9%／棘爪 8%／消音毡 5%／反向齿 3%。同一只怪每次掉的东西固定，不随机。<br>
+    · <b>视野外的怪物不移动，也不会攻击。</b><br>
+    · <b>摆轮风：每 3 条指令吹一次</b>（【等】计入），顶部显示风向与剩余指令数。<br>· 摆轮风只认指令表，与磨屑、油面、风口造成的世界加速<b>无关</b>。<br>
+    · <b>回摆</b>：踩上后重复上一条指令。<br>
+    · <b>定时闸</b>每 2~3 轮开合一次；<b>转齿</b>每齿拍转 90°。<br>
+    · <b>齿轮箱</b>四面墙 + 2~4 道转齿，等几个齿拍就过得去。<br>
+    · 每 10 轮<b>报时</b>，强制战斗一场；深度 60 后，表冠由擒纵叉守卫驻守。<br>
+    · 顶部仅显示最近补给点与表冠的<b>直线距离</b>，方向需自行推算。
+  </div>
+  <button id="rules-close">知道了</button>
+</div>
+<script>
+// 数值与物资表。改数值只改这里（对应规格书 balance.json）。
+
+const CFG = {
+  boxSize: 9,                 // 视野：以玩家为中心，切比雪夫半径 4
+  staminaMax: 60,
+  ropeLength: 10,
+  costPlain: 1, costSand: 1,
+  winCost: 0,
+  loseCostShallow: 12,        // 格子深度 < 30
+  loseCostDeep: 18,           // 格子深度 >= 30
+  deepThreshold: 30,
+  hp: 20, atk: 4, crit: 0.08, dodge: 0.08,
+  chaseRadius: 4,
+  chaseGiveUp: 6,
+  monsterDensity: 0.9,
+  extractShallow: 1/220, extractDeep: 1/300,
+  moonEvery: 10,
+  guardDepth: 60,
+  animMs: 110,
+  maxExchanges: 60,           // 战斗回合上限
+  simSamples: 512,            // 胜率估算采样次数
+
+  // 怪物基础面板：按格子深度缩放（每 10 点：hp +3、atk +1）
+  monsters: {
+    chase:  { hp: 14, atk: 3, crit: 0.05, dodge: 0.05 },   // 巡游机
+    patrol: { hp: 22, atk: 5, crit: 0.10, dodge: 0.00 },   // 大摆锤
+    guard:  { hp: 40, atk: 7, crit: 0.15, dodge: 0.10 },   // 擒纵叉守卫
+  },
+  scalePer10: { hp: 3, atk: 1 },
+
+  // 掉落表：累计概率 → 物资
+  dropTable: [
+    [0.1687, 'atk'], [0.3373, 'hp'], [0.4940, 'stamina'], [0.5904, 'cap'], [0.6988, 'crit'],
+    [0.8072, 'dodge'], [0.9036, 'freeze'], [0.9639, 'cloak'], [1, 'bait'],
+  ],
+};
+
+const DIRS = { U:{x:0,y:-1}, D:{x:0,y:1}, L:{x:-1,y:0}, R:{x:1,y:0} };
+const ARROW = { U:'↑', D:'↓', L:'←', R:'→', W:'等' };
+const ZONE_NAME = { plain:'钢面', sand:'磨屑', ice:'油面', wind:'风口' };
+
+</script>
+<script>
+// 地块生成、深度、视野框。
+
+// ═════════════ 世界 ═════════════
+function h2(x, y, salt) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt | 0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+const key = p => p.x + ',' + p.y;
+const cheb = p => Math.max(Math.abs(p.x), Math.abs(p.y));            // 格数距离（移动/追踪用）
+const depthOf = (x, y) => Math.round(Math.hypot(x - ((typeof S !== 'undefined' && S && S.ox) || 0), y - ((typeof S !== 'undefined' && S && S.oy) || 0)));              // 深度：直线距离
+const chunkX = x => Math.floor(x / 10);
+const chunkY = y => Math.floor(y / 10);
+const BIOME_B = 5;
+
+function biomeChunk(cx, cy) {
+  const r = h2(cx, cy, S.seed + 31);
+  if (r < 0.10) return 'sand';
+  if (r < 0.34) return 'ice';
+  if (r < 0.54) return 'wind';
+  return 'plain';
+}
+
+// 5×5 一块，且靠边的格子有三成概率被邻块"啃"一口，边界就不会是直线
+function biomeOf(x, y) {
+  const cx = Math.floor(x / BIOME_B), cy = Math.floor(y / BIOME_B);
+  const lx = x - cx * BIOME_B, ly = y - cy * BIOME_B;
+  if (lx === 0 || lx === BIOME_B - 1 || ly === 0 || ly === BIOME_B - 1) {
+    if (h2(x, y, S.seed + 33) < 0.32) {
+      let nx = cx, ny = cy;
+      if (lx === 0) nx--;
+      else if (lx === BIOME_B - 1) nx++;
+      else if (ly === 0) ny--;
+      else ny++;
+      return biomeChunk(nx, ny);
+    }
+  }
+  return biomeChunk(cx, cy);
+}
+
+function windDirOf(x, y) {
+  return ['U','D','L','R'][Math.floor(h2(chunkX(x), chunkY(y), S.seed + 37) * 4)];
+}
+
+// ── 墙：每 6×6 块抽一种形态，位置也随机 ──
+const WALL_B = 6;
+let wallCache = new Map();
+
+function wallPlan(bx, by) {
+  const ck = bx + ',' + by;
+  if (wallCache.has(ck)) return wallCache.get(ck);
+  const B = WALL_B;
+  const r = h2(bx, by, S.seed + 301);
+  let plan = null;
+  if (r >= 0.40) {
+    // 位置取 1..B-2：墙永远不贴块边，免得跨块连成一圈把人关死
+    const pos = 1 + Math.floor(h2(bx, by, S.seed + 303) * (B - 2));
+    const gw = h2(bx, by, S.seed + 305) < 0.35 ? 2 : 1;
+    const gap = Math.floor(h2(bx, by, S.seed + 307) * (B - gw + 1));
+    const vertical = h2(bx, by, S.seed + 309) < 0.5;
+    if (r < 0.66) {
+      plan = { kind: 'line', pos, gap, gw, vertical };
+    } else if (r < 0.90) {
+      const n = h2(bx, by, S.seed + 311) < 0.45 ? 2 : 1;
+      const segs = [];
+      for (let i = 0; i < n; i++) {
+        const salt = S.seed + 313 + i * 9;
+        const len = 2 + Math.floor(h2(bx, by, salt) * 3);
+        const from = 1 + Math.floor(h2(bx, by, salt + 1) * (B - 1 - len));
+        segs.push({
+          pos: 1 + Math.floor(h2(bx, by, salt + 2) * (B - 2)),
+          from, len,
+          vertical: h2(bx, by, salt + 3) < 0.5,
+        });
+      }
+      plan = { kind: 'dash', segs };
+    } else {
+      // T 形：一条穿块带缺口的墙 + 一段从块边垂下来的短墙
+      plan = { kind: 'tee', pos, gap, gw, vertical, armPos: 1 + Math.floor(h2(bx, by, S.seed + 317) * (B - 2)) };
+    }
+  }
+  wallCache.set(ck, plan);
+  return plan;
+}
+
+// 每格属于哪条墙体：axis 是它延伸的方向，null 表示不是墙
+function wallInfo(x, y) {
+  const B = WALL_B;
+  const bx = Math.floor(x / B), by = Math.floor(y / B);
+  const plan = wallPlan(bx, by);
+  if (!plan) return null;
+  const lx = ((x % B) + B) % B, ly = ((y % B) + B) % B;
+  if (plan.kind === 'dash') {
+    for (const s of plan.segs) {
+      if (s.vertical) {
+        if (lx === s.pos && ly >= s.from && ly < s.from + s.len) return { axis: 'v', kind: 'dash' };
+      } else if (ly === s.pos && lx >= s.from && lx < s.from + s.len) return { axis: 'h', kind: 'dash' };
+    }
+    return null;
+  }
+  const inGap = a => a >= plan.gap && a < plan.gap + plan.gw;
+  if (plan.vertical) {
+    if (lx === plan.pos && !inGap(ly)) return { axis: 'v', kind: plan.kind };
+    if (plan.kind === 'tee' && ly === plan.armPos && lx < plan.pos) return { axis: 'h', kind: 'dash' };
+  } else {
+    if (ly === plan.pos && !inGap(lx)) return { axis: 'h', kind: plan.kind };
+    if (plan.kind === 'tee' && lx === plan.armPos && ly < plan.pos) return { axis: 'v', kind: 'dash' };
+  }
+  return null;
+}
+
+const WALL_NB = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+// ── 死区自检 ──
+// 光靠"墙怎么摆"没法保证不围死（四面对角墙也能把一格关住），
+// 所以按 12×12 瓦片生成后做一次连通性检查，发现被围住的空地就在瓦片内墙拆一格开口。
+const WALL_TILE = 12, WALL_HALO = 2;
+let wallFixCache = new Map();
+
+function wallFix(tx, ty) {
+  const ck = tx + ',' + ty;
+  if (wallFixCache.has(ck)) return wallFixCache.get(ck);
+  const N = WALL_TILE + WALL_HALO * 2;
+  const x0 = tx * WALL_TILE - WALL_HALO, y0 = ty * WALL_TILE - WALL_HALO;
+  const removed = new Set();
+  const isWall = (i, j) => {
+    const x = x0 + i, y = y0 + j;
+    if (removed.has(x + ',' + y)) return false;
+    if (wallInfo(x, y)) return true;
+    const room = roomAt(x, y);              // 房间墙也算墙，但绝不拆它
+    return !!room && room.type === 'wall';
+  };
+  for (let pass = 0; pass < 3; pass++) {
+    const seen = new Set();
+    const q = [];
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        if (i !== 0 && j !== 0 && i !== N - 1 && j !== N - 1) continue;
+        if (isWall(i, j)) continue;
+        const k = i + ',' + j;
+        seen.add(k); q.push([i, j]);
+      }
+    }
+    while (q.length) {
+      const [i, j] = q.pop();
+      for (const [di, dj] of WALL_NB) {
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+        const k = ni + ',' + nj;
+        if (seen.has(k) || isWall(ni, nj)) continue;
+        seen.add(k); q.push([ni, nj]);
+      }
+    }
+    let fixed = 0;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        if (seen.has(i + ',' + j) || isWall(i, j)) continue;
+
+        // 找到一块走不到的空地：在它旁边拆一格墙（只拆本瓦片内的）
+        let done = false;
+        for (const [di, dj] of WALL_NB) {
+          const ni = i + di, nj = j + dj;
+          if (ni < WALL_HALO || nj < WALL_HALO) continue;
+          if (ni >= WALL_HALO + WALL_TILE || nj >= WALL_HALO + WALL_TILE) continue;
+          if (!wallInfo(x0 + ni, y0 + nj)) continue;   // 只拆墙带，房间墙不动
+          removed.add((x0 + ni) + ',' + (y0 + nj));
+          fixed++;
+          done = true;
+          break;
+        }
+        if (!done) { /* 墙不在这块瓦片里，交给隔壁瓦片处理 */ }
+      }
+    }
+    if (!fixed) break;
+  }
+  wallFixCache.set(ck, removed);
+  return removed;
+}
+
+function wallBand(x, y) {
+  if (!wallInfo(x, y)) return false;
+  const tx = Math.floor(x / WALL_TILE), ty = Math.floor(y / WALL_TILE);
+  return !wallFix(tx, ty).has(x + ',' + y);
+}
+
+const ROOM_B = 12, ROOM_SMALL = 5, ROOM_BIG = 6;
+let roomCache = new Map();
+
+function roomInfo(bx, by) {
+  const ck = bx + ',' + by;
+  if (roomCache.has(ck)) return roomCache.get(ck);
+  let info = null;
+  if (h2(bx, by, S.seed + 111) <= 0.36) {
+    // 大小 5 或 6，位置在块内随机漂：锚点不再固定
+    const size = h2(bx, by, S.seed + 141) < 0.62 ? ROOM_SMALL : ROOM_BIG;
+    const span = ROOM_B - size;
+    const ox = bx * ROOM_B + 1 + Math.floor(h2(bx, by, S.seed + 143) * (span - 1));
+    const oy = by * ROOM_B + 1 + Math.floor(h2(bx, by, S.seed + 145) * (span - 1));
+
+    // 出生点安全区（3×3 + 十字出口）不盖房子
+    const clear = ox + size - 1 < -2 || ox > 2 || oy + size - 1 < -2 || oy > 2;
+    if (clear) {
+      const n = 2 + Math.floor(h2(bx, by, S.seed + 119) * 3);
+      let sv = Math.floor(h2(bx, by, S.seed + 123) * 1e9) >>> 0;
+      const sidesAll = [0, 1, 2, 3];
+      for (let i = 3; i > 0; i--) {
+        sv = (Math.imul(sv, 1664525) + 1013904223) >>> 0;
+        const j = sv % (i + 1);
+        const t = sidesAll[i]; sidesAll[i] = sidesAll[j]; sidesAll[j] = t;
+      }
+      const doors = [], outs = [];
+      for (let k = 0; k < n; k++) {
+        const s = sidesAll[k];
+        sv = (Math.imul(sv, 1664525) + 1013904223) >>> 0;
+        const off = 1 + (sv % (size - 2));
+        if (s === 0) { doors.push({ x: off, y: 0 }); outs.push({ x: off, y: -1 }); }
+        else if (s === 1) { doors.push({ x: size - 1, y: off }); outs.push({ x: size, y: off }); }
+        else if (s === 2) { doors.push({ x: off, y: size - 1 }); outs.push({ x: off, y: size }); }
+        else { doors.push({ x: 0, y: off }); outs.push({ x: -1, y: off }); }
+      }
+      const c = Math.floor((size - 1) / 2);
+      const tr = { x: c, y: c };
+      let cut = null;
+      if (h2(bx, by, S.seed + 147) < 0.28) {
+        const k = Math.floor(h2(bx, by, S.seed + 149) * 4);
+        cut = [{ x: 0, y: 0 }, { x: size - 1, y: 0 }, { x: 0, y: size - 1 }, { x: size - 1, y: size - 1 }][k];
+      }
+      let pillar = null;
+      if (h2(bx, by, S.seed + 151) < 0.32) {
+        const px = 1 + Math.floor(h2(bx, by, S.seed + 153) * (size - 2));
+        const py = 1 + Math.floor(h2(bx, by, S.seed + 155) * (size - 2));
+        const nearDoor = doors.some(d => Math.abs(d.x - px) + Math.abs(d.y - py) <= 1);
+        if (!(px === tr.x && py === tr.y) && !nearDoor) pillar = { x: px, y: py };
+      }
+      info = { size, ox, oy, doors, outs, tr, cut, pillar };
+    }
+  }
+  roomCache.set(ck, info);
+  return info;
+}
+
+function roomAt(x, y) {
+  const bx = Math.floor(x / ROOM_B), by = Math.floor(y / ROOM_B);
+  const info = roomInfo(bx, by);
+  if (!info) return null;
+  const SIZE = info.size;
+  const lx = x - info.ox, ly = y - info.oy;
+  if (lx < -1 || lx > SIZE || ly < -1 || ly > SIZE) return null;
+  for (const o of info.outs) if (o.x === lx && o.y === ly) return { type: 'outside', lx, ly };
+  if (lx < 0 || lx >= SIZE || ly < 0 || ly >= SIZE) return null;
+
+  // 缺角：那一格不属于房间，是无物资的空地（不然房间区会混进基础版物资）
+  if (info.cut && lx === info.cut.x && ly === info.cut.y) return { type: 'outside', lx, ly };
+  const edge = lx === 0 || lx === SIZE - 1 || ly === 0 || ly === SIZE - 1;
+  if (!edge) {
+    if (info.pillar && lx === info.pillar.x && ly === info.pillar.y) return { type: 'wall', lx, ly };
+    return { type: 'inside', lx, ly, treasure: lx === info.tr.x && ly === info.tr.y };
+  }
+  for (const d of info.doors) if (d.x === lx && d.y === ly) return { type: 'door', lx, ly };
+  return { type: 'wall', lx, ly };
+}
+
+const GEAR_1 = [1, 2, 4, 8], GEAR_2 = [3, 5, 6, 9, 10, 12], GEAR_3 = [7, 11, 13, 14];
+const BIT = { U:1, R:2, D:4, L:8 };
+const OPP = { U:'D', D:'U', L:'R', R:'L' };
+
+function gearBaseMask(x, y) {
+  const c = 1 + Math.floor(h2(x, y, S.seed + 97) * 3);
+  const arr = c === 1 ? GEAR_1 : c === 2 ? GEAR_2 : GEAR_3;
+  return arr[Math.floor(h2(x, y, S.seed + 98) * arr.length)];
+}
+
+function rotMask(base, k) { return ((base << k) | (base >> (4 - k))) & 15; }
+
+function gearMask(x, y, step) {
+  const k = ((step % 4) + 4) % 4;
+
+  // 教程里的转齿用固定齿隙：永远至少露一面绿边（让玩家看得出这是能开的门）。
+  // 每道门可以带自己的初始开面（base），没写就是 D —— 和原来的 [4,8,1,2] 一致
+  if (gameMode === 'tutorial' && tutStage >= 0) {
+    const st = TUT_STAGES[tutStage];
+    const g = (st.terrain || []).find(c => c.x === x && c.y === y && c.t === 'gear');
+    if (g) return rotMask(g.base || 4, k);
+  }
+  return rotMask(gearBaseMask(x, y), k);
+}
+
+// v1.0：物资投放带 [10,40]，密度约每 8×8 区块 1~2 件；淬火件 18% 独立掷骰
+function itemChance(depth) {
+  if (depth < 10 || depth > 40) return 0;
+  return 0.024;
+}
+
+function itemCandidate(x, y) {
+  const d = depthOf(x, y);
+  if (d < 10 || d > 40) return false;
+  return h2(x, y, S.seed + 21) < itemChance(d);
+}
+
+function survivesAdjacency(x, y) {
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      if (!dx && !dy) continue;
+      if (!itemCandidate(x + dx, y + dy)) continue;
+      if (x + dx < x || (x + dx === x && y + dy < y)) return false;
+    }
+  }
+  return true;
+}
+
+function rawItemType(x, y) {
+  const t = h2(x, y, S.seed + 23);
+  if (t < 0.40) {                       // 回复类占 40%（上弦器:备用发条 = 13:8）
+    const r = h2(x, y, S.seed + 24);
+    return r < 13 / 21 ? 'stamina' : 'cap';
+  }
+  const u = h2(x, y, S.seed + 25);      // 其余 60%：攻14 韧14 锐9 油9 爪8 毡5 反3（共62）
+  if (u < 14 / 62) return 'atk';
+  if (u < 28 / 62) return 'hp';
+  if (u < 37 / 62) return 'crit';
+  if (u < 46 / 62) return 'dodge';
+  if (u < 54 / 62) return 'freeze';
+  if (u < 59 / 62) return 'cloak';
+  return 'bait';
+}
+
+// ═════════════ v1.0 §3 spawn：按 8×8 区块投放物资 ═════════════
+// 每块 1~2 件；只在深度带 10~40 内落地；回复类（上弦器/备用发条）占 40%；
+// 淬火件 18% 独立掷骰；相邻两格不并排（含跨区块）。
+const ITEM_SPAWN = { size: 8, recoveryShare: 0.40, band: [10, 40], quenched: 0.18 };
+let itemChunkCache = new Map();
+function resetItemChunks() { itemChunkCache = new Map(); }
+
+function rawChunkItems(cx, cy) {
+  const SZ = ITEM_SPAWN.size, out = [];
+  const cnt = h2(cx, cy, S.seed + 401) < 0.55 ? 1 : 2;
+  for (let i = 0; i < cnt; i++) {
+    const x = cx * SZ + Math.floor(h2(cx, cy, S.seed + 403 + i * 2) * SZ);
+    const y = cy * SZ + Math.floor(h2(cx, cy, S.seed + 404 + i * 2) * SZ);
+    const d = depthOf(x, y);
+    if (d < ITEM_SPAWN.band[0] || d > ITEM_SPAWN.band[1]) continue;
+    let kind;
+    if (h2(x, y, S.seed + 411) < ITEM_SPAWN.recoveryShare) {
+      kind = h2(x, y, S.seed + 412) < 0.6 ? 'stamina' : 'cap';   // 上弦器 60% / 备用发条 40%
+    } else {
+      const t = h2(x, y, S.seed + 413);
+      kind = t < 0.28 ? 'atk' : t < 0.50 ? 'hp' : t < 0.68 ? 'crit' : t < 0.80 ? 'dodge'
+           : t < 0.88 ? 'freeze' : t < 0.95 ? 'cloak' : 'bait';
+    }
+    out.push({ x, y, kind, rich: h2(x, y, S.seed + 415) < ITEM_SPAWN.quenched });
+  }
+  return out;
+}
+
+function chunkItems(cx, cy) {
+  const k = cx + ':' + cy;
+  if (itemChunkCache.has(k)) return itemChunkCache.get(k);
+  const mine = rawChunkItems(cx, cy);
+  // 与相邻区块的物资保持不相邻（8 邻域只留一个）
+  const near = [];
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    if (!dx && !dy) continue;
+    for (const it of rawChunkItems(cx + dx, cy + dy)) near.push(it);
+  }
+  const adj = (a, o) => Math.abs(o.x - a.x) <= 1 && Math.abs(o.y - a.y) <= 1 && !(o.x === a.x && o.y === a.y);
+  const kept = [];
+  for (const it of mine) {
+    if (near.some(o => adj(it, o))) continue;
+    if (kept.some(o => adj(it, o))) continue;
+    kept.push(it);
+  }
+  itemChunkCache.set(k, kept);
+  return kept;
+}
+
+function itemAt(x, y) {
+  const SZ = ITEM_SPAWN.size;
+  const list = chunkItems(Math.floor(x / SZ), Math.floor(y / SZ));
+  for (const it of list) if (it.x === x && it.y === y) return { kind: it.kind, rich: it.rich };
+  return null;
+}
+
+const ITEM_INFO = {
+  atk:     { sym:'攻', color:'#ff7b54' },
+  stamina: { sym:'体', color:'#63d28a' },
+  cap:     { sym:'囊', color:'#a8e063' },
+  hp:      { sym:'韧', color:'#ff8fa3' },
+  crit:    { sym:'锐', color:'#ffd24a' },
+  dodge:   { sym:'迅', color:'#7fd4ff' },
+  freeze:  { sym:'定', color:'#9bb8ff' },
+  cloak:   { sym:'隐', color:'#b28cff' },
+  bait:    { sym:'饵', color:'#ffb84a' },
+};
+
+// 每件物资都有基础版和升级版：沙地的「宝藏」和房间战利品一律走升级版
+// v1.0 物资：硬齿 缓冲簧 锋口 上弦器 备用发条 是数值件；润滑油 棘爪 消音毡 反向齿 是功能件（两档相同）
+const ITEM_TIERS = {
+  atk:     { base: { atk: 1 },                      rich: { atk: 2 } },
+  hp:      { base: { hp: 6 },                       rich: { hp: 12 } },
+  crit:    { base: { crit: 0.06 },                  rich: { crit: 0.12 } },
+  dodge:   { base: { oilImmune: true },             rich: { oilImmune: true } },
+  stamina: { base: { tension: 18 },                 rich: { tension: 30 } },
+  cap:     { base: { maxUp: 15, tension: 15 },      rich: { maxUp: 30, tension: 30 } },
+  freeze:  { base: { burrImmune: true, emptyToothImmune: true }, rich: { burrImmune: true, emptyToothImmune: true } },
+  cloak:   { base: { aggroRange: 2 },               rich: { aggroRange: 2 } },
+  bait:    { base: { windImmune: true },            rich: { windImmune: true } },
+};
+
+// ═════════════ 全屏风 ═════════════
+// v1.0：摆轮风向是种子派生的 8 向序列，每 3 条指令换一个
+function globalWindDir() {
+  const st = (gameMode === 'tutorial' && tutStage >= 0) ? TUT_STAGES[tutStage] : null;
+  if (st && st.windDir) return st.windDir;
+  const seq = (S && S.windSeq) || ['U','D','L','R','U','D','L','R'];
+  return seq[Math.floor(((S && S.cmdTotal) || 0) / 3) % 8];
+}
+
+// 距离下一次全屏风还有几条指令
+function ticksToWind() {
+  return 3 - ((S.cmdTotal || 0) % 3);
+}
+
+// 世界走一步：门转、怪动。风不在这里，风按指令表算。
+async function worldTick() {
+  S.stepInRound++;
+  monstersStep(m => { fight(m); });
+  if (typeof tutCheckEvent === 'function' && gameMode === 'tutorial') {
+    for (const m of S.monsters) {
+      if (m.kind !== 'chase') tutCheckEvent('patrolMove');
+      else if (Math.max(Math.abs(m.pos.x - S.player.x), Math.abs(m.pos.y - S.player.y)) <= 4) tutCheckEvent('chaseSeen');
+    }
+  }
+  await flushBattles();
+  render();
+  await sleep(CFG.animMs);
+  tickFx();
+}
+
+
+</script>
+<script>
+// 怪物、战斗模拟、战斗播放。
+
+// ═════════════ 怪物 ═════════════
+function monsterAt(p) { return S.monsters.find(m => m.pos.x === p.x && m.pos.y === p.y); }
+
+// v1.0：基础面板看种类，另按怪物所在格子的深度缩放（每 10 点：hp+3 atk+1）
+function monsterStats(m) {
+  // 教程里可以给固定面板：不看深度，打起来一定赢，但也不是一下秒
+  if (m && m.fixed) return { hp: m.fixed.hp, atk: m.fixed.atk, crit: m.fixed.crit || 0, dodge: m.fixed.dodge || 0 };
+  const b = CFG.monsters[m.kind] || CFG.monsters.chase;
+  const scale = Math.floor(depthOf(m.pos.x, m.pos.y) / 10);
+  return { hp: b.hp + CFG.scalePer10.hp * scale, atk: b.atk + CFG.scalePer10.atk * scale, crit: b.crit, dodge: b.dodge };
+}
+
+function loseCostAt(depth) { return depth >= CFG.deepThreshold ? CFG.loseCostDeep : CFG.loseCostShallow; }
+
+function ensureMonsters() {
+  // 教程里只用关卡自带的怪，不自动刷
+  if (gameMode === 'tutorial') return;
+  const o = boxOrigin(), n = CFG.boxSize;
+  const c0x = Math.floor(o.x / 8), c1x = Math.floor((o.x + n - 1) / 8);
+  const c0y = Math.floor(o.y / 8), c1y = Math.floor((o.y + n - 1) / 8);
+  for (let cx = c0x; cx <= c1x; cx++) {
+    for (let cy = c0y; cy <= c1y; cy++) {
+      const ck = cx + ':' + cy;
+      if (S.spawned.has(ck)) continue;
+      S.spawned.add(ck);
+      if (h2(cx, cy, S.seed + 99) > CFG.monsterDensity) continue;
+      const gx = cx * 8 + Math.floor(h2(cx, cy, S.seed + 101) * 8);
+      const gy = cy * 8 + Math.floor(h2(cx, cy, S.seed + 103) * 8);
+      const d = Math.max(Math.abs(gx), Math.abs(gy));
+      if (d < 5) continue;
+      if (cellAt(gx, gy).obstacle) continue;
+      if (gx === S.player.x && gy === S.player.y) continue;
+      const isChase = h2(cx, cy, S.seed + 107) < (d > 18 ? 0.55 : 0.22);
+      const path = [{ x: gx, y: gy }];
+      if (!isChase) {
+        const w = h2(cx, cy, S.seed + 109) < 0.5 ? 2 : 3;
+        for (let i = 1; i <= w; i++) path.push({ x: gx + i, y: gy });
+        for (let i = 1; i <= 2; i++) path.push({ x: gx + w, y: gy + i });
+        for (let i = w - 1; i >= 0; i--) path.push({ x: gx + i, y: gy + 2 });
+        for (let i = 1; i >= 0; i--) path.push({ x: gx, y: gy + i });
+      }
+      S.monsters.push({
+        id: ck, kind: isChase ? 'chase' : 'patrol', pos: { x: gx, y: gy },
+        path, idx: 0, base: 1.2 + d * 0.12, chaseLeft: 0,
+      });
+    }
+  }
+}
+
+function monstersStep(attackFn) {
+  if (S.fx.freeze > 0) return;
+  for (const m of S.monsters) {
+    // 视野外的怪物完全静止，也不会打你
+    if (!inBox(m.pos)) continue;
+    if (m.kind === 'patrol' && m.path.length > 1) {
+      const dir = S.fx.bait > 0 ? -1 : 1;
+      m.idx = (m.idx + dir + m.path.length) % m.path.length;
+      const t = m.path[m.idx];
+      if (t.x === S.player.x && t.y === S.player.y) { m.idx = (m.idx - dir + m.path.length) % m.path.length; attackFn(m); continue; }
+      m.pos = { x: t.x, y: t.y };
+    } else if (m.kind === 'chase') {
+      if (S.fx.cloak > 0) continue;
+      const dx = S.player.x - m.pos.x, dy = S.player.y - m.pos.y;
+      const dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (S.fx.bait > 0) {
+        const step = { x: m.pos.x, y: m.pos.y };
+        const sx = -Math.sign(dx), sy = -Math.sign(dy);
+        if (Math.abs(dx) >= Math.abs(dy)) step.x += sx; else step.y += sy;
+        if (step.x === S.player.x && step.y === S.player.y) { attackFn(m); continue; }
+        m.pos = step;
+        continue;
+      }
+      if (m.chaseLeft <= 0) {
+        if (dist <= CFG.chaseRadius) m.chaseLeft = CFG.chaseGiveUp;
+        else continue;
+      }
+      m.chaseLeft--;
+      const step = { x: m.pos.x, y: m.pos.y };
+      if (Math.abs(dx) >= Math.abs(dy)) step.x += Math.sign(dx); else step.y += Math.sign(dy);
+      if (step.x === S.player.x && step.y === S.player.y) { attackFn(m); continue; }
+      m.pos = step;
+    }
+  }
+}
+
+// ═════════════ 战斗 ═════════════
+// 战斗随机：只由「本局种子 + salt」决定，保证同种子同指令 → 同结果
+function makeRng(salt) {
+  let s = (((S.seed >>> 0) ^ Math.imul(((salt | 0) + 0x9e3779b9) | 0, 2654435761)) >>> 0) || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// 怪物这一战的盐：位置 + 轮次，同一只怪在同一轮结果固定
+function battleSalt(m) {
+  return ((m && m.pos ? m.pos.x * 131 + m.pos.y * 17 : 0) + S.round * 7) | 0;
+}
+
+function battleSim(ps, ms, rng) {
+  let php = ps.hp, mhp = ms.hp;
+  const ex = [];
+  // v1.0：无浮动、无防御，暴击 ×2，最小伤害 1；回合上限 60，超时判负
+  for (let t = 0; t < CFG.maxExchanges && php > 0 && mhp > 0; t++) {
+    let crit = rng() < ps.crit, dodge = rng() < ms.dodge;
+    let dmg = dodge ? 0 : Math.max(1, Math.round(ps.atk * (crit ? 2 : 1)));
+    mhp = Math.max(0, mhp - dmg);
+    ex.push({ who: 'p', crit, dodge, dmg, php, mhp });
+    if (mhp <= 0) break;
+    crit = rng() < ms.crit; dodge = rng() < ps.dodge;
+    dmg = dodge ? 0 : Math.max(1, Math.round(ms.atk * (crit ? 2 : 1)));
+    php = Math.max(0, php - dmg);
+    ex.push({ who: 'm', crit, dodge, dmg, php, mhp });
+  }
+  return { win: mhp <= 0 && php > 0, ex, php, mhp };
+}
+
+const winCache = new Map();
+
+// 分数 = 基础分 × 倍率
+//   基础分 = 深度×10 + 普通件×20 + 淬火件×40 + 胜场×60
+//   倍率只在「校准」时生效：1 + min(2, (深度-60)×0.05)，深度 60 为 1.0、80 为 2.0、100 封顶 3.0
+// v1.0 计分：最深×2 + 普通×3 + 淬火×8 − 轮数 + 校准 120；断弦 ×0.4
+function scoreOf() {
+  const depthPts = (S.maxDepth || 0) * 2;
+  const itemPts = S.picks.normal * 3 + S.picks.rich * 8;
+  const roundPts = S.round * 1;
+  const calibPts = S.calibrated ? 120 : 0;
+  const base = depthPts + itemPts - roundPts + calibPts;
+  const broken = !!S.broken;
+  const mult = broken ? 0.4 : 1;
+  return { depthPts, itemPts, roundPts, calibPts, base, mult, total: Math.floor(Math.max(0, base) * mult) };
+}
+
+function scoreLine() {
+  const sc = scoreOf();
+  const m = sc.mult !== 1 ? ` × <b>${sc.mult}</b>` : '';
+  return `最深 ${sc.depthPts}　物资 ${sc.itemPts}　轮数 −${sc.roundPts}` + (sc.calibPts ? `　校准 +${sc.calibPts}` : '') +
+    `<br>合计 <b>${sc.base}</b>${m}<br>获得 <b>${sc.total}</b> 个零件`;
+}
+
+function playerStats() { return { hp: S.hp, atk: S.atk, crit: S.crit, dodge: S.dodge }; }
+
+function winRateOf(m) {
+  const ms = monsterStats(m);
+  const ck = [m.id, S.round, S.hp, S.atk, S.crit, S.dodge].join('|');
+  if (winCache.has(ck)) return winCache.get(ck);
+  let wins = 0;
+  let hs = 2166136261;
+  for (let i = 0; i < ck.length; i++) hs = Math.imul(hs ^ ck.charCodeAt(i), 16777619);
+  for (let i = 0; i < CFG.simSamples; i++) {
+    if (battleSim(playerStats(), ms, makeRng((hs + i * 2654435761) | 0)).win) wins++;
+  }
+  const r = wins / CFG.simSamples;
+  winCache.set(ck, r);
+  return r;
+}
+
+function fight(m) {
+  const ps = playerStats(), ms = monsterStats(m);
+  const res = battleSim(ps, ms, makeRng(battleSalt(m)));
+  const cost = res.win ? 0 : loseCostAt(depthOf(m.pos.x, m.pos.y));
+  if (res.win) {
+    S.monsters = S.monsters.filter(x => x !== m);
+  } else {
+    S.stamina -= cost;
+  }
+  pendingBattles.push({
+    label: m.kind === 'chase' ? '巡游机' : '大摆锤',
+    ps, ms, ex: res.ex, win: res.win,
+    cost,
+    drop: res.win ? dropFor(m) : null,
+  });
+  return res.win;
+}
+
+// 掉落：按「怪物位置 + 本局种子」取值，同一只怪只会掉同一样东西
+function dropFor(m) {
+  const r = h2(m && m.pos ? m.pos.x : 0, m && m.pos ? m.pos.y : 0, S.seed + 313);
+  for (const [edge, kind] of CFG.dropTable) if (r < edge) return kind;
+  return CFG.dropTable[CFG.dropTable.length - 1][1];
+}
+
+function moonIn() { return Math.ceil(S.round / CFG.moonEvery) * CFG.moonEvery - S.round; }
+
+function moonBattle() {
+  tutSay('moon');
+  // v1.0：按历史最深缩放的巡游机，血量额外 ×1.2
+  const d = S.maxDepth || 0;
+  const scale = Math.floor(d / 10);
+  const b = CFG.monsters.chase;
+  const ms = {
+    hp: Math.round((b.hp + CFG.scalePer10.hp * scale) * 1.2),
+    atk: b.atk + CFG.scalePer10.atk * scale,
+    crit: b.crit, dodge: b.dodge,
+  };
+  const res = battleSim(playerStats(), ms, makeRng(S.round * 7919));
+  const cost = res.win ? 0 : loseCostAt(d);
+  if (!res.win) S.stamina -= cost;
+  pendingBattles.push({
+    label: '报时', ps: playerStats(), ms, ex: res.ex, win: res.win,
+    cost,
+    drop: res.win ? dropFor({ pos: { x: 0, y: 0 } }) : null,
+  });
+}
+
+// v1.0：守卫基础面板 + 按所在表冠的格子深度缩放
+function extractGuardStats() {
+  const scale = Math.floor((S.depth || 0) / 10);
+  const b = CFG.monsters.guard;
+  return { hp: b.hp + CFG.scalePer10.hp * scale, atk: b.atk + CFG.scalePer10.atk * scale, crit: b.crit, dodge: b.dodge };
+}
+
+// ═════════════ 战斗播放 ═════════════
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function setBattleSpeed(v) { battleSpeed = v; }
+
+function setSpeedLabel() {
+  document.getElementById('s-speed').textContent = battleSpeed === 0 ? '跳过' : battleSpeed === 2 ? '2 倍' : '原速';
+  document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', Number(b.dataset.sp) === battleSpeed));
+}
+
+async function playBattle(b) {
+  if (b.win) S.fights++;
+  tutSay(b.win ? 'battle:win' : 'battle:lose');
+  if (battleSpeed === 0) {
+    if (b.win) log(`击败「${b.label}」。`, 'good');
+    else log(`败了。张力 -${b.cost}。`, 'bad');
+    if (b.drop) pickItem(b.drop, false, true);
+    return;
+  }
+  const el = document.getElementById('battle');
+  document.getElementById('b-fname').textContent = b.label;
+  const map = document.getElementById('bmap');
+  map.innerHTML = '';
+  document.getElementById('bresult').classList.remove('show');
+  document.getElementById('b-php').style.width = '100%';
+  document.getElementById('b-mhp').style.width = '100%';
+  document.getElementById('b-phpn').textContent = `${b.ps.hp} / ${b.ps.hp}`;
+  document.getElementById('b-mhpn').textContent = `${b.ms.hp} / ${b.ms.hp}`;
+  el.classList.add('show');
+  for (const e of b.ex) {
+    if (battleSpeed === 0) break;
+    const mine = e.who === 'p';
+    const line = document.createElement('div');
+    if (e.dodge) { line.className = 'miss'; line.textContent = `${mine ? b.label : '你'} 闪开了`; }
+    else if (e.crit) { line.className = 'crit'; line.textContent = `暴击！${mine ? '你' : b.label} 打出 ${e.dmg} 点`; }
+    else { line.className = 'hit'; line.textContent = `${mine ? '你' : b.label} 攻击，造成 ${e.dmg} 点`; }
+    map.appendChild(line);
+    map.scrollTop = map.scrollHeight;
+    document.getElementById('b-php').style.width = (e.php / b.ps.hp * 100) + '%';
+    document.getElementById('b-mhp').style.width = (e.mhp / b.ms.hp * 100) + '%';
+    document.getElementById('b-phpn').textContent = `${e.php} / ${b.ps.hp}`;
+    document.getElementById('b-mhpn').textContent = `${e.mhp} / ${b.ms.hp}`;
+    await sleep(360 / (battleSpeed || 1));
+  }
+  const last = b.ex[b.ex.length - 1];
+  if (last) {
+    document.getElementById('b-php').style.width = (last.php / b.ps.hp * 100) + '%';
+    document.getElementById('b-mhp').style.width = (last.mhp / b.ms.hp * 100) + '%';
+    document.getElementById('b-phpn').textContent = `${last.php} / ${b.ps.hp}`;
+    document.getElementById('b-mhpn').textContent = `${last.mhp} / ${b.ms.hp}`;
+  }
+  const rt = document.getElementById('b-rt');
+  rt.textContent = b.win ? '胜利' : '失败';
+  rt.className = 'rt ' + (b.win ? 'win' : 'lose');
+  let txt = b.cost ? `张力 -${b.cost}` : '';
+  if (b.drop) txt += `<br>掉落「${ITEM_INFO[b.drop].sym}」`;
+  document.getElementById('b-rs').innerHTML = txt;
+  document.getElementById('bresult').classList.add('show');
+  if (b.drop) pickItem(b.drop, false, true);
+  await waitClick();
+  el.classList.remove('show');
+}
+
+function waitClick() {
+  return new Promise(resolve => {
+    const el = document.getElementById('battle');
+    const done = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('[data-sp]')) return;
+      el.removeEventListener('click', done);
+      resolve();
+    };
+    setTimeout(() => el.addEventListener('click', done), 60);
+  });
+}
+
+async function flushBattles() {
+  while (pendingBattles.length) {
+    const b = pendingBattles.shift();
+    await playBattle(b);
+  }
+}
+
+
+</script>
+<script>
+// 运行时状态 S、开局、整轮执行。
+
+// ═════════════ 状态 ═════════════
+let S = null;
+let pendingBattles = [];
+let telegraph = false;
+let battleSpeed = 1;
+let devStepMode = false;   // 开发者：逐条执行
+
+function setDevStep(v) { devStepMode = v; }
+
+// ⚠⚠ 开发者：轮次快照，正式封装前连同「撤回」按钮一起删掉 ⚠⚠
+let roundHistory = [];
+
+function snapshot() {
+  return {
+    player: { ...S.player },
+    stamina: S.stamina, staminaMax: S.staminaMax,
+    atk: S.atk, hp: S.hp, crit: S.crit, dodge: S.dodge, rope: S.rope,
+    round: S.round,
+    collapsed: new Map(S.collapsed),
+    taken: new Set(S.taken),
+    monsters: S.monsters.map(m => ({ ...m, pos: { ...m.pos }, path: m.path.map(p => ({ ...p })) })),
+    spawned: new Set(S.spawned),
+    lastNet: { ...S.lastNet },
+    boxAnchor: { ...S.boxAnchor },
+    boxOff: { ...S.boxOff },
+    tools: { ...S.tools }, fx: { ...S.fx },
+    depth: S.depth, stepInRound: S.stepInRound,
+    stickyDir: S.stickyDir, lastDir: S.lastDir, dirHist: (S.dirHist || []).slice(),
+  };
+}
+
+function restoreSnap(s) {
+  S.player = { ...s.player };
+  S.stamina = s.stamina; S.staminaMax = s.staminaMax;
+  S.atk = s.atk; S.hp = s.hp; S.crit = s.crit; S.dodge = s.dodge; S.rope = s.rope;
+  S.round = s.round;
+  S.collapsed = new Map(s.collapsed);
+  S.taken = new Set(s.taken);
+  S.monsters = s.monsters.map(m => ({ ...m, pos: { ...m.pos }, path: m.path.map(p => ({ ...p })) }));
+  S.spawned = new Set(s.spawned);
+  S.lastNet = { ...s.lastNet };
+  S.boxAnchor = { ...s.boxAnchor };
+  S.boxOff = { ...s.boxOff };
+  S.tools = { ...s.tools }; S.fx = { ...s.fx };
+  S.depth = s.depth; S.stepInRound = s.stepInRound;
+  S.stickyDir = s.stickyDir; S.lastDir = s.lastDir; S.dirHist = (s.dirHist || []).slice();
+  S.queue = []; S.busy = false; S.over = false; S.phase = 'plan';
+  pendingBattles = [];
+  document.getElementById('over').classList.remove('show');
+  document.getElementById('battle').classList.remove('show');
+  setBusy(false);
+  render();
+  checkExtract();
+}
+
+function newRun(seed) {
+  roomCache = new Map();
+  wallCache = new Map();
+  wallFixCache = new Map();
+  if (typeof resetItemChunks === 'function') resetItemChunks();
+  const runSeed = seed || (Math.floor(Math.random() * 900000000) + 100000000);
+  S = {
+    seed: runSeed,
+    player: { x: 0, y: 0 },
+    stamina: CFG.staminaMax,
+    staminaMax: CFG.staminaMax,
+    hp: CFG.hp, atk: CFG.atk, crit: CFG.crit, dodge: CFG.dodge,
+    rope: CFG.ropeLength,
+    picks: { normal: 0, rich: 0 },
+    fights: 0,
+    calibrated: false,
+    round: 1,
+    collapsed: new Map(),
+    taken: new Set(),
+    monsters: [],
+    spawned: new Set(),
+    lastNet: { x: 0, y: 0 },
+    boxAnchor: { x: 0, y: 0 },
+    boxOff: { x: 0, y: 0 },
+    tools: { freeze: 0, cloak: 0, bait: 0 },
+    fx: { freeze: 0, cloak: 0, bait: 0 },
+    over: false,
+    phase: 'plan',
+    queue: [],
+    depth: 0,
+    maxDepth: 0,                 // v1.0：历史最深，只增不减
+    cmdTotal: 0,                 // v1.0：累计指令数（摆轮风按它计数，含「等」）
+    broken: false,
+    flags: { oilImmune: false, windImmune: false, burrImmune: false, emptyToothImmune: false, aggroRange: CFG.chaseRadius },
+    windSeq: Array.from({ length: 8 }, (_, i) => ['U', 'D', 'L', 'R'][Math.floor(h2(i, 77, runSeed + 201) * 4)]),
+    stepInRound: 0,
+    cmdInRound: 0,
+    busy: false,
+    lastDir: null,
+    dirHist: [],
+    stickyDir: null,
+  };
+  pendingBattles = [];
+  updateBox();
+  roundHistory = [];
+}
+
+const OFF_NEAR = Math.round((CFG.boxSize - 1) * 0.3);
+const OFF_FAR = (CFG.boxSize - 1) - OFF_NEAR;
+const OFF_MID = Math.floor((CFG.boxSize - 1) / 2);
+
+function updateBox() {
+  // v1.0 §8.1：以玩家为中心的 9×9 窗口（切比雪夫半径 4），不做前导偏移
+  S.boxAnchor = { x: S.player.x, y: S.player.y };
+  S.boxOff = { x: OFF_MID, y: OFF_MID };
+}
+
+function boxOrigin() { return { x: S.boxAnchor.x - S.boxOff.x, y: S.boxAnchor.y - S.boxOff.y }; }
+
+function inBox(p) {
+  const o = boxOrigin(), n = CFG.boxSize;
+  return p.x >= o.x && p.x < o.x + n && p.y >= o.y && p.y < o.y + n;
+}
+
+function canEnterGear(p, d, step) {
+  if (cellAt(p.x, p.y).terrain !== 'gear') return true;
+  return (gearMask(p.x, p.y, step) & BIT[OPP[d]]) !== 0;
+}
+
+function canLeaveGear(p, d, step) {
+  if (gameMode === 'tutorial') return true;   // v3.0：站在转齿上不会被卡住，进得去就出得来
+  if (cellAt(p.x, p.y).terrain !== 'gear') return true;
+  return (gearMask(p.x, p.y, step) & BIT[d]) !== 0;
+}
+
+// ═════════════ 执行 ═════════════
+// 返回 { ok, extraTicks }：ok=false 表示被挡住（本轮立即结束）
+async function moveOnce(d, allowEcho) {
+  const here = cellAt(S.player.x, S.player.y);
+
+  // 粘地：要走出来得连着给两条同方向指令
+  if (here.terrain === 'sticky' && !(S.flags && S.flags.burrImmune)) {
+    if (S.stickyDir !== d) {
+      S.stickyDir = d;
+      tutSay('blocked:sticky');
+      log(`毛刺挂住。再给一条 ${ARROW[d]}。`, 'warn');
+      render();
+      return { ok: true, extraTicks: 0 };
+    }
+    S.stickyDir = null;
+  }
+  const target = { x: S.player.x + DIRS[d].x, y: S.player.y + DIRS[d].y };
+  const cell = cellAt(target.x, target.y);
+  if (!inBox(target)) { log('出张力场。本轮结束。'); tutSay('blocked:boundary'); tutFail('boundary'); return { ok: false }; }
+  if (cell.obstacle) { log('卡死了。剩余刻位作废。'); tutSay(cell.terrain === 'tide' ? 'blocked:tide' : 'blocked:wall'); tutFail('wall'); return { ok: false }; }
+  if (S.collapsed.has(key(target))) { log('空齿。剩余刻位作废。'); tutSay('blocked:collapsed'); tutFail('collapsed'); return { ok: false }; }
+  if (!canLeaveGear(S.player, d, S.stepInRound)) { log('齿隙转了。本轮作废。'); tutSay('blocked:gear'); tutFail('gear'); return { ok: false }; }
+  if (!canEnterGear(target, d, S.stepInRound)) { log('齿隙没对。本轮作废。'); tutSay('blocked:gear'); tutFail('gear'); return { ok: false }; }
+  const mon = monsterAt(target);
+  if (mon) {
+    const win = fight(mon);
+    await flushBattles();
+    if (!win) { log('输了。本轮结束。'); return { ok: false }; }
+  }
+  // v1.0 空齿：离开「空齿」地块时它才塌，其余地面不留痕
+  const from = { x: S.player.x, y: S.player.y };
+  S.player = target;
+  if (here.terrain === 'empty' && !(S.flags && S.flags.emptyToothImmune)) { S.collapsed.set(key(from), 3); if (typeof tutCheckEvent === 'function') tutCheckEvent('emptyOut'); }
+  if (cell.terrain === 'empty' && typeof tutCheckEvent === 'function') tutCheckEvent('emptyIn');
+  S.lastDir = d;
+  if (allowEcho) S.dirHist = (S.dirHist || []).concat(d).slice(-2);   // 只留最近两刻
+  S.stickyDir = null;
+  if (cell.terrain === 'sand') tutSay('step:sand');
+  if (cell.terrain === 'ice') tutSay('step:ice');
+  if (cell.terrain === 'wind') tutSay('step:wind');
+  if (cell.terrain === 'echo') tutSay('step:echo');
+  let extraTicks = 0;
+
+  // 基础 1 点已在出发时扣过；沙地不额外扣张力（costSand 与 costPlain 同价），
+  // 它的代价是「世界多走一拍」——一条指令买两拍，是对齐转齿最便宜的走法
+  if (cell.terrain === 'sand') { S.stamina -= (CFG.costSand - CFG.costPlain); extraTicks++; }
+  if (cell.item && !S.taken.has(key(target))) {
+    S.taken.add(key(target));
+    pickItem(cell.item.kind, cell.item.rich);
+  }
+  S.depth = depthOf(S.player.x, S.player.y);
+  if (S.depth > S.maxDepth) { S.maxDepth = S.depth; if (typeof tutCheckEvent === 'function') tutCheckEvent('deepNew'); } else if (S.maxDepth > 0 && S.depth < S.maxDepth && typeof tutCheckEvent === 'function') tutCheckEvent('deepBack');
+  tutAfterMove();
+  render();
+  await sleep(CFG.animMs);
+  // 风口：踩上去就被吹开，一格一格吹给人看。吹是地形的动作，不推世界时钟——门不会跟着转
+  if (cell.terrain === 'wind' && cell.windDir && !(S.flags && S.flags.windImmune)) {
+    for (let k = 0, n = cell.pushLen || 1; k < n; k++) {
+      if (!pushPlayer(cell.windDir)) break;
+      render();
+      await sleep(CFG.animMs);
+    }
+  }
+
+  // 油面：踩上就顺着当前方向一直滑，直到前面走不动为止（墙/边界/塌陷/怪/关着的门）。
+  // 一块油面就能起滑，后面不需要再铺油面。滑行不是玩家的动作：不花张力、不触发全屏风；
+  // 但滑过的格子照常连锁结算——物资照样吃、磨屑照样让世界多走一拍、风口照样把人吹开、
+  // 撞到怪就停在它前面开打（打赢了怪消失，滑行也到此为止）。
+  if (cell.terrain === 'ice' && !(S.flags && S.flags.oilImmune)) {
+    let slid = 0;
+    for (let guard = 0; guard < 80; guard++) {
+      const t2 = { x: S.player.x + DIRS[d].x, y: S.player.y + DIRS[d].y };
+      const c2 = cellAt(t2.x, t2.y);
+      if (!inBox(t2) || c2.obstacle || S.collapsed.has(key(t2))) break;
+      if (!canLeaveGear(S.player, d, S.stepInRound)) break;
+      if (!canEnterGear(t2, d, S.stepInRound)) break;
+      const mon = monsterAt(t2);
+      if (mon) {
+        const win = fight(mon);
+        await flushBattles();
+        if (!win) { log('输了。本轮结束。'); return { ok: false }; }
+        break;
+      }
+      const from2 = { x: S.player.x, y: S.player.y };
+      S.player = t2;
+      slid++;
+      if (cellAt(from2.x, from2.y).terrain === 'empty' && !(S.flags && S.flags.emptyToothImmune)) S.collapsed.set(key(from2), 3);
+      if (c2.item && !S.taken.has(key(t2))) {
+        S.taken.add(key(t2));
+        pickItem(c2.item.kind, c2.item.rich);
+      }
+      S.depth = depthOf(S.player.x, S.player.y);
+  if (S.depth > S.maxDepth) { S.maxDepth = S.depth; if (typeof tutCheckEvent === 'function') tutCheckEvent('deepNew'); } else if (S.maxDepth > 0 && S.depth < S.maxDepth && typeof tutCheckEvent === 'function') tutCheckEvent('deepBack');
+      if (c2.terrain === 'sand') extraTicks++;
+      if (c2.terrain === 'wind' && c2.windDir && !(S.flags && S.flags.windImmune)) {
+        for (let k = 0, n = c2.pushLen || 1; k < n; k++) {
+          if (!pushPlayer(c2.windDir)) break;
+          render();
+          await sleep(CFG.animMs);
+        }
+      }
+      render();
+      await sleep(CFG.animMs);
+    }
+    if (slid === 0) log('油面：前方堵住了，滑不动。', 'warn');
+    else log(`油面滑行 ${slid} 格，不花张力。`, 'good');
+  }
+
+  // 回声：把最近两刻按原顺序再走一遍（历史不足两条就只走一条）
+  if (allowEcho && cell.terrain === 'echo' && (S.dirHist || []).length) {
+    const hist = S.dirHist.slice(-2);
+    log(`回摆，把上${hist.length}刻再走一遍：${hist.map(x => ARROW[x]).join(' ')}。`, 'warn');
+    render();
+    await sleep(CFG.animMs);
+    for (const dir of hist) {
+      const r2 = await moveOnce(dir, false);
+      if (!r2.ok) break;                       // 复读撞墙就停，别把后面的也吞了
+      extraTicks += 1 + (r2.extraTicks || 0);
+    }
+  }
+
+  // 风推和油面滑行都会改落点，所以落点要等它们走完再判一次（滑到终点也算过关）
+  tutAfterMove();
+  return { ok: true, extraTicks };
+}
+
+async function runOne(d) {
+  const st0 = gameMode === 'tutorial' ? tutStage : -1;
+  S.cmdInRound++;
+  S.cmdTotal = (S.cmdTotal || 0) + 1;      // v1.0：摆轮风按累计指令计数（含「等」）
+  if (d === 'W') tutSay('wait');
+  if (d === 'W') {
+    await worldTick();
+  } else {
+    const r = await moveOnce(d, true);
+    if ((gameMode === 'tutorial' ? tutStage : -1) !== st0) return { ok: true };  // 过关把幕切走了，这一拍的余下齿拍不再动新幕
+    if (!r.ok) return { ok: false };
+    const ticks = 1 + (r.extraTicks || 0);
+    if (r.extraTicks > 0) log(`怪和门多动 ${r.extraTicks} 次。`, 'warn');
+    for (let t = 0; t < ticks; t++) await worldTick();
+  }
+
+  // 全屏风严格按指令表：每 3 条指令吹一次（「等」也算一条）
+  // 教程第一弦先不吹，好让"刻三个位"正好落到上弦器上；标了 noWind 的幕整幕不吹
+  const st = gameMode === 'tutorial' && tutStage >= 0 ? TUT_STAGES[tutStage] : null;
+  const windOff = gameMode === 'tutorial' && !(st && st.wind);   // 教程里只有标了 wind 的幕才吹摆轮风
+  if (!windOff && S.cmdTotal % 3 === 0) {
+    const gw = globalWindDir();
+    if (!(S.flags && S.flags.windImmune) && pushPlayer(gw)) {
+      tutSay('wind');
+      log(`摆轮风。推一格 ${ARROW[gw]}。`, 'warn');
+      render();
+      await sleep(CFG.animMs);
+      tutAfterMove();          // 被风推上终点也算到
+    }
+  }
+  return { ok: true };
+}
+
+async function execute() {
+  if (gameMode === 'menu') return;
+  if (S.busy || S.over) return;
+  if (!S.queue.length) return;   // 空队列不许松手（UI 已禁用，这里兜底）
+  tutSay('go');
+  S.busy = true;
+  setBusy(true);
+
+  const startPos = { ...S.player };
+  const stage0 = gameMode === 'tutorial' ? tutStage : -1;   // 本轮属于哪一幕
+  const mode0 = gameMode;
+  const stageChanged = () => gameMode !== mode0 || (gameMode === 'tutorial' && tutStage !== stage0);
+
+  // 出发即结算：每条指令先扣 1 点基础张力。中途失败也不退。
+  const noTension = gameMode === 'tutorial' && tutStage >= 0 && TUT_STAGES[tutStage] && TUT_STAGES[tutStage].noTension;
+  if (!noTension) S.stamina -= S.queue.length * CFG.costPlain;
+  render();
+  if (S.stamina <= 0) log(`张力 ${Math.round(S.stamina)}。轮末转正。`, 'bad');
+  let aborted = false;
+  for (let qi = 0; qi < S.queue.length; qi++) {
+    const r = await runOne(S.queue[qi]);
+    if (stageChanged()) return;      // 幕已经切了，旧轮到此为止，不许再动新幕
+    if (!r.ok) {
+      const remain = S.queue.length - qi - 1;   // 这一条之后的都没走
+      if (remain > 0) log(`剩下 ${remain} 位白刻，白花 ${remain * CFG.costPlain} 点张力。`, 'bad');
+      aborted = true; break;
+    }
+  }
+  if (stageChanged()) return;
+  S.lastNet = { x: S.player.x - startPos.x, y: S.player.y - startPos.y };
+  S.queue = [];
+  S.aborted = aborted;
+  if (aborted) log('本轮提前结束', 'warn');
+  await endOfRound();
+}
+
+function tickFx() {
+  for (const k in S.fx) if (S.fx[k] > 0) S.fx[k]--;
+}
+
+function pickItem(kind, rich, fromDrop) {
+  tutSay('pickup');
+  const tag = fromDrop ? '战利品' : '捡到';
+  const eff = TUT_EFFECT[kind];
+  if (eff) tutCard('i:' + kind, eff[0], eff[1] + (rich ? '（淬火件×2）' : ''), eff[2]);
+  // v3.0 幕10：按类别记拿到的物资数（战斗 / 续航 / 免地形）
+  const catOf = { atk: 'fight', hp: 'fight', crit: 'fight', dodge: 'immune', freeze: 'immune', cloak: 'immune', bait: 'immune', stamina: 'supply', cap: 'supply' };
+  S.catPicks = S.catPicks || { fight: 0, supply: 0, immune: 0 };
+  S.catPicks[catOf[kind] || 'fight']++;
+  const t = ITEM_TIERS[kind][rich ? 'rich' : 'base'];
+  const tier = rich ? '（淬火）' : '';
+  const f = S.flags;
+  if (!f) S.flags = f = { oilImmune: false, windImmune: false, burrImmune: false, emptyToothImmune: false, aggroRange: CFG.chaseRadius };
+  if (kind === 'atk') {
+    const b = S.atk; S.atk += t.atk;
+    log(`${tag}「硬齿」${tier} 攻击 ${b} → ${S.atk}`, 'good'); flash('s-atk');
+  } else if (kind === 'hp') {
+    const b = S.hp; S.hp += t.hp;
+    log(`${tag}「缓冲簧」${tier} 生命 ${b} → ${S.hp}`, 'good'); flash('s-hp');
+  } else if (kind === 'crit') {
+    const b = Math.round(S.crit * 100); S.crit = Math.min(0.6, S.crit + t.crit);
+    log(`${tag}「锋口」${tier} 暴击 ${b}% → ${Math.round(S.crit * 100)}%`, 'good'); flash('s-crit');
+  } else if (kind === 'stamina') {
+    const b = S.stamina;
+    S.stamina = Math.min(S.staminaMax, S.stamina + t.tension);
+    if (b >= S.staminaMax) log(`${tag}「上弦器」张力已满。`, 'warn');
+    else log(`${tag}「上弦器」${tier} 张力 ${b} → ${S.stamina}`, 'good');
+    flash('s-sta');
+  } else if (kind === 'cap') {
+    const b = S.staminaMax;
+    S.staminaMax += t.maxUp;
+    S.stamina = Math.min(S.staminaMax, S.stamina + t.tension);
+    log(`${tag}「备用发条」${tier} 上限 ${b} → ${S.staminaMax}`, 'good');
+    flash('s-sta');
+  } else if (kind === 'dodge') {
+    f.oilImmune = true; log(`${tag}「润滑油」${tier} 油面不再打滑`, 'good');
+  } else if (kind === 'freeze') {
+    f.burrImmune = true; f.emptyToothImmune = true; log(`${tag}「棘爪」${tier} 毛刺与空齿不再缠你`, 'good');
+  } else if (kind === 'cloak') {
+    f.aggroRange = t.aggroRange || 2; log(`${tag}「消音毡」${tier} 巡游机的感知降到 ${f.aggroRange} 格`, 'good');
+  } else if (kind === 'bait') {
+    f.windImmune = true; log(`${tag}「反向齿」${tier} 摆轮风与风口推不动你`, 'good');
+  }
+  if (rich) S.picks.rich++; else S.picks.normal++;
+  updateHud();
+}
+
+function pushPlayer(dir) {
+  const v = DIRS[dir];
+  const t = { x: S.player.x + v.x, y: S.player.y + v.y };
+  const c = cellAt(t.x, t.y);
+  if (!inBox(t) || c.obstacle || S.collapsed.has(key(t)) || monsterAt(t)) return false;
+
+  // 被吹也要守门的规矩：门口没开就吹不过去
+  if (!canLeaveGear(S.player, dir, S.stepInRound)) return false;
+  if (!canEnterGear(t, dir, S.stepInRound)) return false;
+  S.player = t;
+  S.stickyDir = null;
+
+  // 被吹进物资格也算吃到，否则物资会留在图上但走不回去
+  if (c.item && !S.taken.has(key(t))) {
+    S.taken.add(key(t));
+    pickItem(c.item.kind, c.item.rich);
+  }
+  S.depth = depthOf(S.player.x, S.player.y);
+  if (S.depth > S.maxDepth) { S.maxDepth = S.depth; if (typeof tutCheckEvent === 'function') tutCheckEvent('deepNew'); } else if (S.maxDepth > 0 && S.depth < S.maxDepth && typeof tutCheckEvent === 'function') tutCheckEvent('deepBack');
+  return true;
+}
+
+async function endOfRound() {
+  if (gameMode === 'tutorial' && !tutLowWarned && S.stamina > 0 && S.stamina <= 10) {
+    tutLowWarned = true;
+    say('张力见底。再刻就断了。', '#s-sta');
+  }
+  // 教程里不报时：报时什么时候、在哪里教还没定，先整段关掉
+  if (gameMode !== 'tutorial' && S.round % CFG.moonEvery === 0) { moonBattle(); await flushBattles(); if (typeof tutCheckEvent === 'function') { tutCheckEvent('chime'); tutCheckEvent('chime2'); } }
+  S.round++;
+  for (const [k, n] of Array.from(S.collapsed)) { if (n <= 1) S.collapsed.delete(k); else S.collapsed.set(k, n - 1); }
+  if (S.collapsed.size && typeof tutCheckEvent === 'function') tutCheckEvent('emptyTick');
+  S.phase = 'plan';
+
+  // 世界时钟不归零：门的转角跨轮持续，「等」出来的进度才留得住
+  S.cmdInRound = 0;
+  const prevOrigin = boxOrigin();
+  if (gameMode !== 'tutorial') updateBox();   // 小机房固定居中；毕业局大图视窗跟着玩家
+  ensureMonsters();
+  const newOrigin = boxOrigin();
+  if (gameMode !== 'tutorial' && (prevOrigin.x !== newOrigin.x || prevOrigin.y !== newOrigin.y)) {
+    await animateView(prevOrigin, newOrigin);
+  } else {
+    render();
+  }
+  S.busy = false;
+  setBusy(false);
+  if (typeof tutCheckTick === 'function') tutCheckTick('c1');
+  const noTensionNow = gameMode === 'tutorial' && tutStage >= 0 && TUT_STAGES[tutStage] && TUT_STAGES[tutStage].noTension;
+  if (S.stamina <= 0 && !noTensionNow) {
+    // 教程里张力见底 = 本幕重来，不走正式的死亡结算
+    if (gameMode === 'tutorial' && tutStage >= 0) { tutFail('tension'); return; }
+    finish();
+    return;
+  }
+  checkExtract();
+  const mi = moonIn();
+  if (mi > 0 && mi <= 2) log(`距报时 ${mi} 轮。`, 'warn');
+  saveRun();
+}
+
+function finish() {
+  S.busy = false;
+  S.over = true;
+  S.broken = true;             // v1.0：断弦也按 score ×0.4 结算零件
+  const sc = scoreOf();
+  const g = bankRun(sc.total, false);
+  clearRun();
+  S.phase = 'over';
+  setBusy(true);
+  showSheet('over', '断弦', `张力归零，弦绷断了。<br>终止于第 ${S.round} 轮 · 最深 ${S.maxDepth}<br>${scoreLine()}<br>带回 <b>${g}</b> 个零件`);
+}
+
+function checkExtract() {
+  const c = cellAt(S.player.x, S.player.y);
+  const can = c.extract && !S.busy && !S.over;
+  document.getElementById('retreat').disabled = !can;
+  if (can) {
+    tutSay('extract');
+    log(S.depth >= CFG.guardDepth ? '擒纵叉守着。打赢再拧。' : '到表冠了。拧开就走。', 'good');
+  }
+}
+
+function nearestBy(pred, R) {
+  const M = R || 16;
+  let best = null, bp = null;
+  for (let dx = -M; dx <= M; dx++) {
+    for (let dy = -M; dy <= M; dy++) {
+      const p = { x: S.player.x + dx, y: S.player.y + dy };
+      if (!pred(p)) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (best === null || d < best) { best = d; bp = p; }
+    }
+  }
+  return best === null ? null : { dist: best, pos: bp };
+}
+
+
+</script>
+<script>
+// 设置、局内存档、局外存档。
+
+// ═════════ 设置：单独一份，不随存档槽位走 ═════════
+const SET_KEY = 'juzhong.settings.v1';
+const SET_DEFAULT = { ver: 1, reducedMotion: false };
+let SETTINGS = loadSettings();
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SET_KEY);
+    if (!raw) return { ...SET_DEFAULT };
+    const d = JSON.parse(raw) || {};
+  return { ver: 1, reducedMotion: !!d.reducedMotion };
+  } catch (e) { return { ...SET_DEFAULT }; }
+}
+
+function saveSettings() {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(SETTINGS)); } catch (e) {}
+}
+
+function applySettings() {
+  CFG.animMs = SETTINGS.reducedMotion ? 0 : 110;
+  if (document.body && document.body.classList) document.body.classList.toggle('no-anim', SETTINGS.reducedMotion);
+  const b = document.getElementById('anim');
+  if (b) b.textContent = SETTINGS.reducedMotion ? '动效 关' : '动效 开';
+}
+
+// ═════════ 局内存档：只在「两轮之间」落盘 ═════════
+// 规则：移动中、战斗中不存；切出/关后台时若正处于动态，保留上一次静态快照。
+const RUN_KEY = 'juzhong.run.v1';
+const RUN_BAK = 'juzhong.run.v1.bak';
+const RUN_VER = 1;
+
+function isStaticMoment() {
+  return !!S && !S.busy && !S.over && !pendingBattles.length && gameMode !== 'menu';
+}
+
+function serializeRun() {
+  return {
+    saveVersion: RUN_VER,
+    savedAt: Date.now(),
+    mode: gameMode,
+    tutStage: gameMode === 'tutorial' ? tutStage : -1,
+    world: {
+      seed: S.seed, round: S.round, depth: S.depth,
+      collapsed: Array.from(S.collapsed),
+      taken: Array.from(S.taken),
+      spawned: Array.from(S.spawned),
+      boxAnchor: { ...S.boxAnchor }, boxOff: { ...S.boxOff }, lastNet: { ...S.lastNet },
+      monsters: S.monsters.map(m => ({
+        id: m.id, kind: m.kind, pos: { ...m.pos }, base: m.base,
+        chaseLeft: m.chaseLeft || 0, idx: m.idx || 0,
+        path: (m.path || []).map(q => ({ ...q })),
+      })),
+    },
+    player: {
+      x: S.player.x, y: S.player.y,
+      stamina: S.stamina, staminaMax: S.staminaMax,
+      hp: S.hp, atk: S.atk, crit: S.crit, dodge: S.dodge, rope: S.rope,
+      tools: { ...S.tools }, fx: { ...S.fx },
+    },
+    progress: { picks: { ...S.picks }, fights: S.fights, calibrated: S.calibrated },
+  };
+}
+
+function saveRun() {
+  if (!isStaticMoment()) return false;
+  try {
+    const prev = localStorage.getItem(RUN_KEY);
+    if (prev) localStorage.setItem(RUN_BAK, prev);
+    localStorage.setItem(RUN_KEY, JSON.stringify(serializeRun()));
+    return true;
+  } catch (e) { return false; }
+}
+
+function readRun(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.saveVersion !== RUN_VER) return null;
+    if (!d.world || typeof d.world.seed !== 'number') return null;
+    if (!d.player || typeof d.player.x !== 'number') return null;
+    return d;
+  } catch (e) { return null; }
+}
+
+function loadRun() { return readRun(RUN_KEY) || readRun(RUN_BAK); }
+function clearRun() {
+  try { localStorage.removeItem(RUN_KEY); localStorage.removeItem(RUN_BAK); } catch (e) {}
+}
+
+function resumeRun() {
+  const d = loadRun();
+  if (!d) return false;
+  closeAllSheets();
+  gameMode = d.mode === 'tutorial' ? 'tutorial' : 'normal';
+  CFG.moonEvery = MOON_NORMAL;
+  tutStage = -1;
+  logEl.innerHTML = '';
+  document.getElementById('tuthint').classList.remove('show');
+  document.getElementById('tutbar').classList.remove('show');
+  if (gameMode === 'tutorial' && d.tutStage >= 0) {
+    beginStage(d.tutStage);
+    return true;
+  }
+  newRun(d.world.seed);
+  S.round = d.world.round;
+  S.depth = d.world.depth;
+  S.collapsed = new Map(d.world.collapsed || []);
+  S.taken = new Set(d.world.taken || []);
+  S.spawned = new Set(d.world.spawned || []);
+  S.boxAnchor = { ...(d.world.boxAnchor || { x: 0, y: 0 }) };
+  S.boxOff = { ...(d.world.boxOff || { x: 0, y: 0 }) };
+  S.lastNet = { ...(d.world.lastNet || { x: 0, y: 0 }) };
+  S.monsters = (d.world.monsters || []).map(m => ({ ...m, pos: { ...m.pos }, path: (m.path || []).map(q => ({ ...q })) }));
+  S.player.x = d.player.x; S.player.y = d.player.y;
+  S.stamina = d.player.stamina; S.staminaMax = d.player.staminaMax;
+  S.hp = d.player.hp; S.atk = d.player.atk; S.crit = d.player.crit; S.dodge = d.player.dodge;
+  S.rope = d.player.rope;
+  S.tools = { ...(d.player.tools || { freeze: 0, cloak: 0, bait: 0 }) };
+  S.fx = { ...(d.player.fx || { freeze: 0, cloak: 0, bait: 0 }) };
+  S.picks = { ...(d.progress.picks || { normal: 0, rich: 0 }) };
+  S.fights = d.progress.fights || 0;
+  S.calibrated = !!d.progress.calibrated;
+  S.phase = 'plan';
+  S.queue = [];
+  S.stepInRound = 0;
+  S.cmdInRound = 0;
+  S.busy = false;
+  updateBox();
+  render();
+  setBusy(false);
+  checkExtract();
+  log('接着上一趟：第 ' + S.round + ' 轮，深度 ' + S.depth + '。');
+  return true;
+}
+
+// ═════════ 局外：零件、起手、排行榜 ═════════
+const META_KEY = 'juzhong.meta.v3';
+const META_BAK = 'juzhong.meta.v3.bak';
+const META_OLD = 'juzhong.meta.v2';
+const META_OLD2 = 'juzhong.meta.v1';
+const META_VER = 3;
+
+// 工坊货架：单价 = base × 1.6^n，可买次数有上限
+const PERKS = {
+  tension: { base: 30, max: 3, label: '张力上限 +5' },
+  rope:    { base: 50, max: 2, label: '刻位上限 +1' },
+  atk:     { base: 40, max: 3, label: '起手攻击 +1' },
+  item:    { base: 50, max: 1, label: '开局带一件淬火件' },
+};
+const PERK_COST = { sta: 30, atk: 40, item: 50 };   // 旧接口保留，新逻辑用 PERKS
+
+const META_DEFAULT = {
+  ver: META_VER, savedAt: 0, parts: 0, best: [], runsPlayed: 0,
+  perks: { tension: 0, rope: 0, atk: 0, item: 0 },
+};
+let META_STATUS = 'fresh';   // fresh | ok | recovered | reset
+let META = loadMeta();
+
+// 把任意版本的原始数据归一成当前结构；字段缺就补默认
+function normalizeMeta(m) {
+  if (!m || typeof m !== 'object') throw new Error('不是对象');
+  const from = Number(m.ver);
+  if (Number.isFinite(from) && from > META_VER) throw new Error('来自更高版本');
+  return {
+    ver: META_VER,
+    savedAt: Math.max(0, Number(m.savedAt) || 0),
+    parts: Math.max(0, Math.floor(Number(m.parts) || 0)),
+    best: (Array.isArray(m.best) ? m.best : [])
+      .filter(r => r && typeof r === 'object')
+      .map(r => ({
+        parts: Math.max(0, Math.floor(Number(r.parts) || 0)),
+        depth: Math.max(0, Math.floor(Number(r.depth) || 0)),
+        maxDepth: Math.max(0, Math.floor(Number(r.maxDepth != null ? r.maxDepth : r.depth) || 0)),
+        cal: !!r.cal, t: Number(r.t) || 0,
+        seed: String(r.seed || ''), rounds: Math.max(0, Math.floor(Number(r.rounds) || 0)),
+        items: Math.max(0, Math.floor(Number(r.items) || 0)), quenched: Math.max(0, Math.floor(Number(r.quenched) || 0)),
+        ending: r.ending || (r.cal ? 'calibrated' : 'retreat'), stepUsed: !!r.stepUsed,
+      }))
+      .sort((a, b) => b.parts - a.parts).slice(0, 10),
+    runsPlayed: Math.max(0, Math.floor(Number(m.runsPlayed) || 0)),
+    perks: (() => {
+      const pm = m.perks || {};
+      const cl = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+      // 旧版 perks {sta,atk,item} 迁移：买过的 sta 折成 tension 1 次
+      return {
+        tension: cl(pm.tension != null ? pm.tension : (pm.sta ? 1 : 0), PERKS.tension.max),
+        rope: cl(pm.rope, PERKS.rope.max),
+        atk: cl(pm.atk, PERKS.atk.max),
+        item: cl(pm.item, PERKS.item.max),
+      };
+    })(),
+  };
+}
+
+// 三级降级：主档 → 备份档 → 旧版档 → 提示并重新开始（绝不静默清空）
+function loadMeta() {
+  const tryKey = (k) => {
+    const raw = localStorage.getItem(k);
+    if (!raw) return null;
+    return normalizeMeta(JSON.parse(raw));
+  };
+  try {
+    const m = tryKey(META_KEY);
+    if (m) { META_STATUS = 'ok'; return m; }
+  } catch (e) {}
+  try {
+    const m = tryKey(META_BAK);
+    if (m) { META_STATUS = 'recovered'; return m; }
+  } catch (e) {}
+  try {
+    const m = tryKey(META_OLD);      // v2 → v3 迁移
+    if (m) { META_STATUS = 'recovered'; return m; }
+  } catch (e) {}
+  try {
+    const m = tryKey(META_OLD2);
+    if (m) { META_STATUS = 'recovered'; return m; }
+  } catch (e) {}
+  META_STATUS = localStorage.getItem(META_KEY) ? 'reset' : 'fresh';
+  return JSON.parse(JSON.stringify(META_DEFAULT));
+}
+
+function saveMeta() {
+  try {
+    const prev = localStorage.getItem(META_KEY);
+    if (prev) localStorage.setItem(META_BAK, prev);   // 写前先留备份
+    META.savedAt = Date.now();
+    localStorage.setItem(META_KEY, JSON.stringify(META));
+  } catch (e) {}
+}
+
+function perkCost(k) {
+  const p = PERKS[k]; if (!p) return 0;
+  return Math.round(p.base * Math.pow(1.6, META.perks[k] || 0));
+}
+
+function lastPlayText() {
+  const t = META.savedAt || 0;
+  if (!t) return '';
+  const min = Math.floor((Date.now() - t) / 60000);
+  if (min < 1) return '上次游玩：刚刚';
+  if (min < 60) return '上次游玩：' + min + ' 分钟前';
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return '上次游玩：' + hr + ' 小时前';
+  return '上次游玩：' + Math.floor(hr / 24) + ' 天前';
+}
+
+function renderMenu() {
+  document.getElementById('m-parts').textContent = META.parts;
+  const note = document.getElementById('m-perk-note');
+  if (note) {
+    if (META_STATUS === 'recovered') note.textContent = '上次的进度从备份恢复了。';
+    else if (META_STATUS === 'reset') note.textContent = '存档读不出来，已按新玩家开始；损坏的那份没删。';
+    else note.textContent = '点一下买，下一趟开局生效';
+  }
+  document.querySelectorAll('#m-perks button').forEach(b => {
+    const k = b.dataset.perk; const p = PERKS[k]; if (!p) return;
+    const n = META.perks[k] || 0;
+    const maxed = n >= p.max;
+    const cost = maxed ? 0 : perkCost(k);
+    b.classList.toggle('owned', n > 0);
+    b.disabled = maxed || META.parts < cost;
+    b.textContent = p.label + '（' + n + '/' + p.max + '）' + (maxed ? ' · 已满' : ' · ' + cost + ' 零件');
+  });
+  const cont = document.getElementById('m-continue');
+  if (cont) {
+    const d = loadRun();
+    if (d && d.mode !== 'tutorial') {
+      cont.style.display = '';
+      cont.textContent = '继续上一趟（第 ' + d.world.round + ' 轮 · 深度 ' + d.world.depth + '）';
+    } else if (d) {
+      cont.style.display = '';
+      cont.textContent = '继续教程（第 ' + (d.tutStage + 1) + ' 幕）';
+    } else {
+      cont.style.display = 'none';
+    }
+  }
+  const cont2 = document.getElementById('m-last');
+  if (cont2) cont2.textContent = lastPlayText();
+  const best = document.getElementById('m-best');
+  if (!META.best.length) { best.textContent = ''; return; }
+  best.innerHTML = '排行榜<br>' + META.best.slice(0, 5).map((r, i) => {
+    const end = r.ending === 'calibrated' ? '校准' : r.ending === 'broken' ? '断弦' : '收线';
+    return `${i + 1}. ${r.parts} 零件　最深 ${r.maxDepth}　${end}　种子 ${r.seed}`;
+  }).join('<br>');
+}
+
+// 结算：落盘 + 记榜，返回本趟零件
+function bankRun(total, calibrated) {
+  const got = Math.max(0, Math.round(total));
+  META.parts += got;
+  const ending = S.broken ? 'broken' : (calibrated ? 'calibrated' : 'retreat');
+  META.best.push({
+    parts: got, depth: S.maxDepth || S.depth, cal: !!calibrated, t: Date.now(),
+    seed: S.seed, maxDepth: S.maxDepth || 0, rounds: S.round,
+    items: S.picks.normal, quenched: S.picks.rich,
+    ending, stepUsed: !!S.stepUsed,
+  });
+  META.best.sort((a, b) => b.parts - a.parts);
+  META.best = META.best.slice(0, 10);
+  saveMeta();
+  return got;
+}
+
+
+</script>
+<script>
+// 七幕教程：数据 + 推进逻辑
+// 每幕四步：展示 → 安全试用 → 小挑战 → 组合
+
+let gameMode = 'menu';            // 'menu' | 'tutorial' | 'normal'
+let tutStage = -1;
+let tutTries = 0;
+let tutSeen = {};
+let talkQueue = [];
+let talkDone = null;
+const TUT_SEED = 20261207;
+const MOON_NORMAL = CFG.moonEvery;
+
+const TUT_STAGES = [
+  // ① 移动：刻位 + 松手
+  {
+    name: '第一幕 · 刻位',
+    noTension: true,
+    half: 3,
+    start: { x: -2, y: -2 },
+    goal: { x: 2, y: 2 },
+    stamina: 12,
+    btnLabel: '下一步',
+    walls: [{ x: -3, y: -3 }, { x: -2, y: -3 }, { x: -1, y: -3 }, { x: 0, y: -3 }, { x: 1, y: -3 }, { x: 3, y: -3 }, { x: 2, y: -3 }, { x: 3, y: -2 }, { x: 3, y: -1 }, { x: 3, y: 0 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 3, y: 3 }, { x: 2, y: 3 }, { x: 1, y: 3 }, { x: 0, y: 3 }, { x: -1, y: 3 }, { x: -2, y: 3 }, { x: -3, y: 3 }, { x: -3, y: 2 }, { x: -3, y: 1 }, { x: -3, y: 0 }, { x: -3, y: -1 }, { x: -3, y: -2 }, { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 }],
+    intro: [
+      { t: '点击上下左右刻位，每一次移动被称为一刻', at: '#dpad' },
+      { t: '刻位上限为10刻，按下松手完成这一轮刻位', at: ['#queue', '#go'] },
+      { t: '现在试试走到终点吧。', at: { cell: { x: 2, y: 2 } } },
+    ],
+    on: {},
+    win: '',
+    lose: '',
+  },
+
+  // ② 转门：转齿 + 等
+  {
+    name: '第二幕 · 转门',
+    noTension: true,
+    half: 3,
+    start: { x: -2, y: 0 },
+    goal: { x: 2, y: 0 },
+    stamina: 12,
+    btnLabel: '下一步',
+    walls: [{ x: -3, y: -3 }, { x: -3, y: -2 }, { x: -3, y: -1 }, { x: -3, y: 0 }, { x: -3, y: 1 }, { x: -3, y: 2 }, { x: -3, y: 3 }, { x: -2, y: 3 }, { x: -1, y: 3 }, { x: 0, y: 3 }, { x: 1, y: 3 }, { x: 2, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 2 }, { x: 3, y: 1 }, { x: 3, y: 0 }, { x: 3, y: -1 }, { x: 3, y: -2 }, { x: 3, y: -3 }, { x: 2, y: -3 }, { x: 1, y: -3 }, { x: 0, y: -3 }, { x: -1, y: -3 }, { x: -2, y: -3 }, { x: 0, y: -2 }, { x: 0, y: -1 }, { x: 0, y: 1 }, { x: 0, y: 2 }],
+    terrain: [{ x: 0, y: 0, t: 'gear', base: 1 }],
+    intro: [
+      { t: '转齿每一刻都会转动', at: { cell: { x: 0, y: 0 } } },
+      { t: '必要的时候，记得等上一刻', at: '#wait' },
+    ],
+    on: {},
+    win: '',
+    lose: '',
+  },
+
+  // ③ 怪物：撞上就打
+  {
+    name: '第三幕 · 怪物',
+    noTension: true,
+    half: 3,
+    start: { x: -2, y: 0 },
+    goal: { x: 2, y: 0 },
+    stamina: 12,
+    btnLabel: '下一步',
+    walls: [{ x: -3, y: -3 }, { x: -3, y: -2 }, { x: -3, y: -1 }, { x: -3, y: 0 }, { x: -3, y: 1 }, { x: -3, y: 2 }, { x: -3, y: 3 }, { x: -2, y: 3 }, { x: -1, y: 3 }, { x: 0, y: 3 }, { x: 1, y: 3 }, { x: 2, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 2 }, { x: 3, y: 1 }, { x: 3, y: 0 }, { x: 3, y: -1 }, { x: 3, y: -2 }, { x: 3, y: -3 }, { x: 2, y: -3 }, { x: 1, y: -3 }, { x: 0, y: -3 }, { x: -1, y: -3 }, { x: -2, y: -3 }, { x: 0, y: -2 }, { x: 0, y: -1 }, { x: 0, y: 1 }, { x: 0, y: 2 }],
+    monster: { x: 0, y: 0, kind: 'chase', stats: { hp: 12, atk: 2, crit: 0, dodge: 0 } },
+    hp: 30,
+    intro: [
+      { t: '机芯不是空的。你走得越深，醒来的东西越多。', at: { cell: { x: 0, y: 0 } } },
+      { t: '勇敢地战胜这只巡游机，打输的代价你不会想知道的', at: { cell: { x: 0, y: 0 } } },
+    ],
+    on: {},
+    win: '',
+    lose: '',
+  },
+
+  // ④ 撤离：张力刚好、风往下吹、站上表冠
+  {
+    name: '第四幕 · 撤离',
+    half: 3,
+    start: { x: -2, y: -2 },
+    goal: { x: 2, y: 2 },
+    stamina: 7,
+    btnLabel: '下一步',
+    wind: true,
+    windDir: 'D',
+    walls: [{ x: -3, y: -3 }, { x: -3, y: -2 }, { x: -3, y: -1 }, { x: -3, y: 0 }, { x: -3, y: 1 }, { x: -3, y: 2 }, { x: -3, y: 3 }, { x: -2, y: 3 }, { x: -1, y: 3 }, { x: 0, y: 3 }, { x: 1, y: 3 }, { x: 2, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 2 }, { x: 3, y: 1 }, { x: 3, y: 0 }, { x: 3, y: -1 }, { x: 3, y: -2 }, { x: 3, y: -3 }, { x: 2, y: -3 }, { x: 1, y: -3 }, { x: 0, y: -3 }, { x: -1, y: -3 }, { x: -2, y: -3 }],
+    extractAtGoal: true,
+    intro: [
+      { t: '张力耗尽了，游丝就回不来了', at: '#bar' },
+      { t: '站在表冠上拧动它，才能把零件带回来', at: [{ cell: { x: 2, y: 2 } }, '#retreat'] },
+      { t: '不要让摆轮风扰乱了方向', at: '#zone-wind' },
+    ],
+    on: {},
+    win: '接下来的路就要靠你自己走了，一定要安全从巨钟里回来。',
+    lose: '切记张力万万不可归零',
+  }
+];
+
+const TUT_STORY = [];
+
+
+function say(text, at) {
+  const el = document.getElementById('say');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  pointTalkAt(at || null);
+  clearTimeout(say._t);
+  say._t = setTimeout(() => { el.classList.remove('show'); pointTalkAt(null); }, 3600);
+}
+
+function card(sym, title, detail) {
+  const el = document.getElementById('card');
+  if (!el) return;
+  el.innerHTML = `<div><span class="sym">${sym}</span><b>${title}</b></div><div>${detail}</div>`;
+  el.classList.add('show');
+  clearTimeout(card._t);
+  card._t = setTimeout(() => el.classList.remove('show'), 4600);
+  el.onclick = () => el.classList.remove('show');
+}
+
+function tutCard(id, sym, title, detail) {
+  if (gameMode !== 'normal') return;         // 只在正式游玩里弹卡，避免和师傅抢屏幕
+  tutSeen[id] = true;
+  card(sym, title, detail);
+}
+
+// ── 对话 ──
+// 台词可以是字符串，也可以是 { t: '话', at: '#某个元素' }——带 at 的会在气泡边缘长出箭头指过去
+let talkLabel = '继续';
+
+function talk(lines, done, label) {
+  talkQueue = lines.slice();
+  talkDone = done || null;
+  talkLabel = label || '继续';
+  const lb = document.getElementById('talk-next');
+  if (lb) lb.textContent = talkLabel + ' ▸';
+  if (S) { S.busy = true; }
+  setBusy(true);
+  nextTalk();
+}
+
+let talkAt = null;                 // 当前这句高亮哪个元素
+let talkHlEl = null;               // 正在高亮的那个元素
+let talkHlEl2 = null;              // 第二个同时高亮的元素
+
+// at 支持三种写法：'#选择器'、'cell'（玩家脚下这格）、{ cell: {x, y} }
+function talkTarget(sel) {
+  if (!sel) return null;
+  if (typeof sel === 'string' && sel !== 'cell') return document.querySelector(sel);
+  const p = sel === 'cell' ? S.player : sel.cell;
+  if (!p) return null;
+  const o = boxOrigin(), n = CFG.boxSize;
+  return cells[(p.y - o.y) * n + (p.x - o.x)] || null;
+}
+
+// 换句/收面板时都要先清掉上一句的高亮
+function pointTalkAt(sel) {
+  talkAt = sel || null;
+  if (talkHlEl) { talkHlEl.classList.remove('talk-hl'); talkHlEl = null; }
+  if (talkHlEl2) { talkHlEl2.classList.remove('talk-hl'); talkHlEl2 = null; }
+  if (!sel) return;
+  // at 可以写成数组，同时点亮两个地方
+  const list = Array.isArray(sel) ? sel : [sel];
+  const els = list.map(talkTarget).filter(Boolean);
+  if (els[0]) { els[0].classList.add('talk-hl'); talkHlEl = els[0]; }
+  if (els[1]) { els[1].classList.add('talk-hl'); talkHlEl2 = els[1]; }
+}
+
+function nextTalk() {
+  const panel = document.getElementById('talk');
+  const body = document.getElementById('talk-text');
+  const btn = document.getElementById('talk-next');
+  if (!talkQueue.length) {
+    panel.classList.remove('show');
+    pointTalkAt(null);
+    const d = talkDone;
+    talkDone = null;
+    if (d) d();
+    return;
+  }
+  const line = talkQueue.shift();
+  body.textContent = typeof line === 'string' ? line : line.t;
+  // 指定了文案就一路用它（例如第一幕的「下一步」），没指定才走默认的「继续 / 好」
+  btn.textContent = (talkLabel && talkLabel !== '继续')
+    ? (talkLabel + ' ▸')
+    : (talkQueue.length ? '继续 ▸' : '好');
+  panel.classList.add('show');
+  pointTalkAt(typeof line === 'string' ? null : line.at);
+}
+
+// ── 幕的推进 ──
+// 第零幕 · 剧情：不教操作，只交代"你从哪儿来、手里是什么"
+
+
+const TUT_EFFECT = {
+  atk:     ['攻', '硬齿', '攻击 +1（淬火件 +2）。齿硬了，咬得住。'],
+  hp:      ['韧', '缓冲簧', '生命 +6（淬火件 +12）。撞击先由簧吃掉。'],
+  crit:    ['锐', '锋口', '暴击 +6%（淬火件 +12%）。尖口容易崩断对方的齿。'],
+  dodge:   ['迅', '润滑油', '闪避 +6%（淬火件 +12%）。打了油，咬不着。'],
+  stamina: ['体', '上弦器', '回张力 55%，保底 10（淬火件回满）。现场补一段弦。'],
+  cap:     ['囊', '备用发条', '张力上限 +8 并回 8（淬火件 +14 回 14）。多盘一根。'],
+  freeze:  ['定', '棘爪', '定身 ×1（淬火件 ×2）：怪物停 3 齿拍。棘爪一卡，轮就不转。'],
+  cloak:   ['隐', '消音毡', '隐身 ×1（淬火件 ×2）：5 齿拍不被追踪。垫了毡，齿轮不响。'],
+  bait:    ['饵', '反向齿', '诱饵 ×1（淬火件 ×2）：怪物反向走 4 齿拍。反齿一咬，怪物往回走。'],
+};
+
+const TUT_TERRAIN = {
+  gear:  ['转', '转齿', '紫底绿边。齿盘只往一个方向转。每齿拍转 90°，齿隙朝向本格才能过。'],
+  tide:  ['闸', '定时闸', '蓝色闸口。擒纵叉抬一下放行，落一下锁死。每 2~3 轮开合一次。'],
+  ice:   ['·', '油面', '深蓝油光。打滑时停不住，只能顺着滑。滑至无法前进，不推世界时钟。'],
+  wind:  ['风', '风口', '淡青气浪。摆轮每三拍扫一次。被吹开 1~8 格，不推世界时钟。'],
+  echo:  ['回', '回摆', '暗紫螺旋。发条回弹，把最近两个刻位又放一遍。踩上重复最近两条指令。'],
+  sticky:['刺', '毛刺', '土黄毛边。毛刺挂住爪，第一次只压弯。两条同向指令才脱得开。'],
+};
+
+function setMode(m) { gameMode = m; }
+function setTutStage(i) { tutStage = i; }   // 测试用：不定场景、不说话
+
+
+// 预览入口：地址栏带 #幕3 直接从第三幕开始（验证弹窗用）
+if (typeof location !== 'undefined' && /^#(幕3|act3)$/.test(decodeURIComponent(location.hash))) {
+  setTimeout(() => {
+    try {
+      gameMode = 'tutorial';
+      tutStage = 2;
+      newRun(TUT_SEED);
+      S.busy = true;
+      setBusy(true);
+      render();
+      beginStage(2);
+    } catch (e) { console.error('直进第三幕失败：', e); }
+  }, 250);
+}
+
+// 关卡数据加载即校验：出错必须带幕名与字段名
+function validateStages() {
+  const errs = [];
+  TUT_STAGES.forEach((st, i) => {
+    const name = (st && st.name) || ('第 ' + (i + 1) + ' 幕');
+    if (!st || typeof st !== 'object') { errs.push(name + '：整幕不是对象'); return; }
+    if (typeof st.name !== 'string' || !st.name) errs.push(name + '：缺 name');
+    if (!st.goal || typeof st.goal.x !== 'number' || typeof st.goal.y !== 'number') errs.push(name + '：goal 不是坐标');
+    if (st.start && (typeof st.start.x !== 'number' || typeof st.start.y !== 'number')) errs.push(name + '：start 不是坐标');
+    if (!Array.isArray(st.intro)) errs.push(name + '：intro 必须是数组');
+    else st.intro.forEach((l, j) => {
+      if (!l || typeof l.t !== 'string' || !l.t) errs.push(name + '：intro[' + j + '] 缺 t');
+      else if (!l.at) errs.push(name + '：intro[' + j + '] 缺 at');
+    });
+    const on = st.on || {};
+    Object.keys(on).forEach(k => {
+      const l = on[k];
+      if (!l || typeof l.t !== 'string' || !l.t) errs.push(name + '：on.' + k + ' 缺 t');
+    });
+    (st.afterWin || []).forEach((l, j) => {
+      if (!l || typeof l.t !== 'string') errs.push(name + '：afterWin[' + j + '] 缺 t');
+    });
+    if (typeof st.win !== 'string' || typeof st.lose !== 'string') errs.push(name + '：缺 win 或 lose');
+    if (!(st.stamina > 0)) errs.push(name + '：stamina 必须是正数');
+  });
+  if (errs.length) throw new Error('关卡数据有误：\n' + errs.join('\n'));
+  return TUT_STAGES.length;
+}
+validateStages();
+
+function startTutorial() {
+  gameMode = 'tutorial';
+  tutStage = -1;
+  newRun(TUT_SEED);
+  S.busy = true;
+  setBusy(true);
+  render();
+  talk(TUT_STORY, () => beginStage(0));
+}
+
+function beginStage(i) {
+  tutStage = i;
+  tutTries = 0;
+  tutLowWarned = false;
+  const st = TUT_STAGES[i];
+  CFG.moonEvery = st.moonEvery || MOON_NORMAL;
+  newRun(TUT_SEED + i * 17);
+  if (st.stamina) { S.staminaMax = st.stamina; S.stamina = st.stamina; }
+  if (st.hp) S.hp = st.hp;
+  if (document.body && document.body.classList) document.body.classList.toggle('no-tension', !!st.noTension);
+  S.queue = [];            // 上一幕没走完的刻位不许带进来
+  S.stepInRound = 0;       // 齿拍归零，门口从基位开始
+  S.cmdInRound = 0;
+  if (st.start) {
+    S.player = { x: st.start.x, y: st.start.y };
+    S.collapsed.clear();
+    S.collapsed.set(key(S.player), S.round);
+    S.depth = depthOf(S.player.x, S.player.y);
+  }
+  if (st.monster) {
+    const m = st.monster;
+    const chase = m.kind === 'chase';
+    S.monsters.push({
+      id: 'tut0', kind: chase ? 'chase' : 'patrol',
+      pos: { x: m.x, y: m.y },
+      path: chase ? [{ x: m.x, y: m.y }]
+        : [{ x: m.x, y: m.y }, { x: m.x, y: m.y + 1 }, { x: m.x, y: m.y + 2 },
+           { x: m.x, y: m.y + 1 }],
+      idx: 0, base: 1, chaseLeft: 0,
+      fixed: m.stats || null,
+    });
+  }
+
+  // 教程里棋盘中心固定：13×13 视野对准 (0,0)，9×9 机房整个落在框里
+  S.boxAnchor = { x: 0, y: 0 };
+  S.boxOff = { x: OFF_MID, y: OFF_MID };
+  render();
+  document.getElementById('tuthint').classList.add('show');
+  log(st.name, 'warn');
+  const give = () => { S.busy = false; setBusy(false); render(); };
+  const playDemo = () => {
+    const fn = st.demo === 'hand' ? 'showHandDemo' : 'showDoorDemo';
+    try {
+      if (typeof window[fn] === 'function') { window[fn](give); return true; }
+      // 兼容：直接调用全局函数
+      if (fn === 'showHandDemo' && typeof showHandDemo === 'function') { showHandDemo(give); return true; }
+      if (fn === 'showDoorDemo' && typeof showDoorDemo === 'function') { showDoorDemo(give); return true; }
+      console.warn('演示窗没加载，跳过演示');
+    } catch (e) {
+      console.warn('演示窗出错，跳过演示：', e);
+    }
+    return false;
+  };
+
+  // 开场没有台词 = 一进来就放演示
+  if (st.demo && !(st.intro || []).length) {
+    if (playDemo()) return;
+    give();
+    return;
+  }
+
+  talk(st.intro || [], () => {
+    if (st.demo) { if (playDemo()) return; }
+    give();
+  }, st.btnLabel);
+}
+
+// 事件触发的八音盒：玩家撞上/踩到/按下才说，一句只说一次
+const tutSaid = {};
+let tutLowWarned = false;
+function tutSay(k) {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  const st = TUT_STAGES[tutStage];
+  const line = st.on && st.on[k];
+  if (!line) return;
+  const id = tutStage + ':' + k;
+  if (tutSaid[id]) return;
+  tutSaid[id] = true;
+  say(typeof line === 'string' ? line : line.t, typeof line === 'string' ? null : line.at);
+}
+
+// 走到目标格 = 这一幕过关；但张力已经见底的话，走上去也不算数
+function tutAfterMove() {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  if (talkQueue.length) return;
+  const st = TUT_STAGES[tutStage];
+  if (S.stamina <= 0) return;
+  if (st.extractAtGoal) return;   // 表冠得自己拧，站上去不算完
+  if (S.player.x === st.goal.x && S.player.y === st.goal.y) tutWin();
+}
+
+function tutWin() {
+  const st = TUT_STAGES[tutStage];
+  const lines = [st.win, ...(st.afterWin || [])].filter(t => typeof t === 'string' && t.trim());
+  const go = () => {
+    if (tutStage >= TUT_STAGES.length - 1) finishTutorial();
+    else beginStage(tutStage + 1);
+  };
+  if (!lines.length) { go(); return; }      // 没台词直接进下一幕
+  talk(lines, go, st.btnLabel);
+}
+
+function tutFail() {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  if (talkQueue.length) return;
+  tutTries++;
+  const st = TUT_STAGES[tutStage];
+  if (st.noTension) return;      // 无张力幕：撞了就撞了，本轮作废但不重开
+  const lines = [st.lose].filter(x => typeof x === 'string' && x.trim());
+  if (!lines.length) { beginStage(tutStage); return; }   // 没写失败台词就直接重来
+  talk(lines, () => beginStage(tutStage), st.btnLabel);
+}
+
+function finishTutorial() {
+  gameMode = 'normal';
+  CFG.moonEvery = MOON_NORMAL;
+  startRun('normal');
+  document.getElementById('tutdone').classList.add('show');
+}
+
+// 教程地图：只有当前这一幕那间小机房，外面全黑
+function tutCell(x, y) {
+  if (gameMode !== 'tutorial' || tutStage < 0) return null;
+  const st = TUT_STAGES[tutStage];
+  const P = extra => Object.assign({
+    terrain: 'plain', obstacle: false, tideSealed: false, iceStall: 0,
+    windDir: null, extract: false, biome: 'plain', item: null,
+  }, extra || {});
+  const W = () => P({ terrain: 'obstacle', obstacle: true });
+  // 机房可以是长方形的：halfX / halfY 不写就退回 half（正方形）
+  if (Math.abs(x) > (st.halfX || st.half) || Math.abs(y) > (st.halfY || st.half)) return W();
+  if ((st.walls || []).some(w => w.x === x && w.y === y)) return W();
+  const t = (st.terrain || []).find(c => c.x === x && c.y === y);
+  if (t) {
+    if (t.t === 'gear') return P({ terrain: 'gear' });
+    if (t.t === 'tide') {
+      // 每两轮开合一次（不是每轮）
+      const sealed = Math.floor((S.round - 1) / 2) % 2 === 1;
+      return P({ terrain: 'tide', tideSealed: sealed, obstacle: sealed });
+    }
+    if (t.t === 'sand') return P({ terrain: 'sand', biome: 'sand' });
+    if (t.t === 'ice') return P({ terrain: 'ice', iceStall: 2 });
+    if (t.t === 'wind') return P({ terrain: 'wind', windDir: t.dir || 'U', pushLen: t.len || 1 });
+    return P({ terrain: t.t });
+  }
+  const it = (st.items || []).find(o => o.x === x && o.y === y);
+  if (x === st.goal.x && y === st.goal.y) {
+    const extra = { goal: true };
+    if (st.itemAtGoal) extra.item = { kind: st.itemAtGoal.kind, rich: !!st.itemAtGoal.rich };
+    if (st.extractAtGoal) extra.extract = true;
+    if (it) extra.item = { kind: it.kind, rich: !!it.rich };
+    return P(extra);
+  }
+  if (it) return P({ item: { kind: it.kind, rich: !!it.rich } });
+  return P();
+}
+
+// 教程优先取教程格，其余落到世界生成
+function cellAt(x, y) {
+  if (gameMode === 'tutorial') {
+    const t = tutCell(x, y);
+    if (t) return t;
+  }
+
+  // 出生区：3×3 空地 + 四个方向各留一格出口，免得一开局被墙围死
+  const ax = Math.abs(x), ay = Math.abs(y);
+  if ((ax <= 1 && ay <= 1) || (ax === 2 && ay === 0) || (ay === 2 && ax === 0)) {
+    return { terrain:'plain', obstacle:false, tideSealed:false, iceStall:0, windDir:null, extract:false, biome:'plain', item:null };
+  }
+  const room = roomAt(x, y);
+  if (room) {
+    if (room.type === 'wall') {
+      return { terrain:'obstacle', obstacle:true, tideSealed:false, iceStall:0, windDir:null, extract:false, biome:'plain', item:null, room:true };
+    }
+    if (room.type === 'door') {
+      return { terrain:'gear', obstacle:false, tideSealed:false, iceStall:0, windDir:null, extract:false, biome:'plain', item:null, room:true };
+    }
+    if (room.type === 'outside') {
+      return { terrain:'plain', obstacle:false, tideSealed:false, iceStall:0, windDir:null, extract:false, biome:'plain', item:null, room:false };
+    }
+
+    // 房间里的战利品一律是升级版，且必定有一件
+    const item = room.treasure
+      ? { kind: rawItemType(x, y), rich: true }
+      : null;
+    return { terrain:'plain', obstacle:false, tideSealed:false, iceStall:0, windDir:null, extract:false, biome:'plain', item, room:true };
+  }
+  const r = h2(x, y, S.seed);
+  const biome = biomeOf(x, y);
+  let terrain = 'plain';
+  if (wallBand(x, y)) {
+    terrain = 'obstacle';
+  } else {
+    // 油面一块就能把人滑很远，所以密度压到沙地/风口的零头
+    const thr = biome === 'sand' ? 0.70 : biome === 'ice' ? 0.12 : biome === 'wind' ? 0.40 : 0;
+    if (biome !== 'plain' && r < thr) terrain = biome;
+    else {
+      const kx = Math.floor(x / 3), ky = Math.floor(y / 3);
+      if (h2(kx, ky, S.seed + 67) < 0.22 && h2(x, y, S.seed + 71) < 0.55) terrain = 'sand';
+    }
+  }
+  if (terrain !== 'obstacle') {
+    if (terrain === 'plain' && h2(x, y, S.seed + 74) < 0.024) terrain = 'gear';
+    else if (terrain === 'plain' && h2(x, y, S.seed + 47) < 0.030) terrain = 'tide';
+    else if (terrain === 'plain' && h2(x, y, S.seed + 77) < 0.030) terrain = 'echo';
+    else if (terrain === 'plain' && h2(x, y, S.seed + 79) < 0.028) terrain = 'sticky';
+  }
+  const depth = depthOf(x, y);
+  const special = terrain === 'tide' || terrain === 'gear';
+  let extract = false;
+  if (terrain !== 'obstacle' && !special && depth >= 4) {
+    const dens = depth < 40 ? CFG.extractShallow : CFG.extractDeep;
+    if (h2(x, y, S.seed + 13) < dens) extract = true;
+  }
+  const tideSealed = terrain === 'tide' && (() => {
+    const p = 2 + Math.floor(h2(x, y, S.seed + 53) * 2);
+    const ph = Math.floor(h2(x, y, S.seed + 57) * p * 2);
+    return Math.floor((S.round + ph) / p) % 2 === 1;
+  })();
+  let item = null;
+
+  // 奖励只长在平地或沙地上，绝不出现在传送门/潮汐/旋转门/回声/粘地/冰面/风区
+  if ((terrain === 'plain' || terrain === 'sand') && !extract) item = itemAt(x, y);
+  return {
+    terrain,
+    obstacle: terrain === 'obstacle' || tideSealed,
+    tideSealed,
+    iceStall: terrain === 'ice' ? 1 + Math.floor(h2(x, y, S.seed + 7) * 3) : 0,
+    windDir: terrain === 'wind' ? windDirOf(x, y) : null,
+    extract, biome, item, room: false,
+  };
+}
+
+</script>
+<script>
+// 渲染、输入、主菜单、启动。
+
+// ═════════════ 渲染 ═════════════
+const camEl = document.getElementById('cam');
+const gridEl = document.getElementById('grid');
+const grid2El = document.getElementById('grid2');
+const skelEl = document.getElementById('skel');
+const cells = [];
+const cells2 = [];
+
+function initLayer(el, arr, cls) {
+  el.style.setProperty('--n', CFG.boxSize);
+  for (let i = 0; i < CFG.boxSize * CFG.boxSize; i++) {
+    const d = document.createElement('div');
+    d.className = cls;
+    el.appendChild(d);
+    if (arr) arr.push(d);
+  }
+}
+initLayer(gridEl, cells, 'cell');
+initLayer(grid2El, cells2, 'cell');
+if (skelEl) initLayer(skelEl, null, 'skel-cell');
+
+// 棋盘尺寸按幕变化时重建格子（毕业局 13×13，其余 9×9）
+function ensureBoardSize(n) {
+  if (cells.length === n * n) return;
+  for (const [el, arr, cls] of [[gridEl, cells, 'cell'], [grid2El, cells2, 'cell'], [skelEl, null, 'skel-cell']]) {
+    if (!el) continue;
+    el.innerHTML = '';
+    el.style.setProperty('--n', n);
+    if (arr) arr.length = 0;
+    for (let i = 0; i < n * n; i++) {
+      const d = document.createElement('div');
+      d.className = cls;
+      el.appendChild(d);
+      if (arr) arr.push(d);
+    }
+  }
+}
+
+let FP = null;          // 足迹回放：Map<key,{n,bad}>，非空时 paint 会把编号画到格子上
+let fpTimer = null;
+
+function render() {
+  paint(cells, boxOrigin());
+  updateHud();
+}
+
+
+function paint(arr, o) {
+  const n = CFG.boxSize;
+  const pathNum = new Map(), awareSet = new Set(), chaseNext = new Set();
+  if (telegraph) {
+    for (const m of S.monsters) {
+      if (!inBox(m.pos)) continue;
+      if (m.kind === 'patrol') {
+        const len = m.path.length;
+        for (let k = 0; k <= 9 && k < len; k++) {
+          const p = m.path[(m.idx + k) % len];
+          if (p.x < o.x || p.x >= o.x + n || p.y < o.y || p.y >= o.y + n) continue;
+          const kk = key(p);
+          if (!pathNum.has(kk) || pathNum.get(kk) > k) pathNum.set(kk, k);
+        }
+      } else {
+        for (let dx = -CFG.chaseRadius; dx <= CFG.chaseRadius; dx++) {
+          for (let dy = -CFG.chaseRadius; dy <= CFG.chaseRadius; dy++) {
+            const p = { x: m.pos.x + dx, y: m.pos.y + dy };
+            if (p.x >= o.x && p.x < o.x + n && p.y >= o.y && p.y < o.y + n) awareSet.add(key(p));
+          }
+        }
+        const nx2 = chaseNextCell(m);
+        if (nx2) chaseNext.add(key(nx2));
+      }
+    }
+  }
+  const guarded = S.depth >= CFG.guardDepth;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = o.x + i, y = o.y + j;
+      const el = arr[j * n + i];
+      const p = { x, y };
+      const cell = cellAt(x, y);
+      const isCollapsed = S.collapsed.has(key(p));
+      const isPlayer = S.player.x === x && S.player.y === y;
+      let cls = 'cell ' + cell.terrain;
+      if (isCollapsed && !isPlayer) cls += ' collapsed';
+      if (cell.extract && !isCollapsed) cls += guarded ? ' guarded' : ' extract';
+      if (awareSet.has(key(p)) && !isCollapsed && !isPlayer) cls += ' aware';
+      // 重绘会覆盖 className，正在高亮的那格要保留标记
+      el.className = cls + (talkHlEl && el === talkHlEl ? ' talk-hl' : '');
+      el.textContent = '';
+      el.style.color = '';
+      el.style.boxShadow = '';
+      if (cell.terrain === 'gear') {
+        const mask = gearMask(x, y, S.stepInRound);
+        const o2 = v => (mask & v) !== 0;
+        el.style.boxShadow = [
+          o2(1) ? 'inset 0 4px 0 0 #63d28a' : 'inset 0 8px 0 0 #06080b',
+          o2(2) ? 'inset -4px 0 0 0 #63d28a' : 'inset -8px 0 0 0 #06080b',
+          o2(4) ? 'inset 0 -4px 0 0 #63d28a' : 'inset 0 -8px 0 0 #06080b',
+          o2(8) ? 'inset 4px 0 0 0 #63d28a' : 'inset 8px 0 0 0 #06080b',
+        ].join(',');
+      }
+      if (isPlayer) {
+        el.classList.add('p');
+        // 站在终点 / 表冠上时，别把图标盖掉：显示图标本身，用玩家色标出"你在这"
+        if (cell.extract || cell.goal) { el.textContent = cell.extract ? '⊛' : '◎'; continue; }
+        el.textContent = '●';
+        continue;
+      }
+      if (cell.goal) { el.textContent = '◎'; el.style.color = '#63d28a'; el.classList.add('goal'); continue; }
+      const m = monsterAt(p);
+      if (m) {
+        el.textContent = m.kind === 'chase' ? '追' : '巡';
+        el.classList.add(m.kind === 'chase' ? 'mc' : 'm');
+        if (S.fx.freeze > 0) el.classList.add('frozen');
+        const wr = document.createElement('i');
+        wr.textContent = Math.round(winRateOf(m) * 100);
+        el.appendChild(wr);
+        continue;
+      }
+      if (cell.extract && !isCollapsed) {
+        el.textContent = guarded ? '守' : '★';
+        el.classList.add(guarded ? 'g' : 'e');
+        continue;
+      }
+      if (cell.item && !S.taken.has(key(p)) && !isCollapsed) {
+        el.textContent = ITEM_INFO[cell.item.kind].sym;
+        el.style.color = ITEM_INFO[cell.item.kind].color;
+        if (cell.item.rich) el.classList.add('rich');
+        continue;
+      }
+      if (cell.terrain === 'tide') {
+        el.textContent = cell.tideSealed ? '封' : '汐';
+        el.style.color = cell.tideSealed ? '#4a5666' : '#8fd8ff';
+        if (cell.tideSealed) el.classList.add('sealed');
+        continue;
+      }
+      if (cell.terrain === 'echo') { el.textContent = '回'; el.style.color = '#c9a6ff'; continue; }
+      if (cell.terrain === 'sticky') { el.textContent = '粘'; el.style.color = '#e8c47a'; continue; }
+      if (cell.terrain === 'empty') {
+        const cd = S.collapsed.get(key(p));
+        el.textContent = cd ? ('空' + cd) : '空';
+        el.style.color = cd ? '#ff8b6b' : '#8b97a8';
+        continue;
+      }
+      if (chaseNext.has(key(p))) { el.textContent = '!'; el.style.color = '#ff8a3d'; continue; }
+      if (pathNum.has(key(p))) {
+        const pn = pathNum.get(key(p));
+        if (pn > 0) { el.textContent = String(pn); el.style.color = '#e09090'; continue; }
+      }
+      if (cell.terrain === 'wind' && cell.windDir) {
+        el.textContent = ARROW[cell.windDir];
+        el.style.color = '#9fe0c4';
+      }
+    }
+  }
+}
+
+// ── 视野搬家动画 ──
+// 换视野分两段：
+// ① 镜头平移：旧视野整体滑走，新视野此刻还没"显影"，空出来的地方露出静态骨架，不闪白。
+// ② 交接：重合区保持不动，旧视野以玩家格为圆心由外向内挖掉，
+//    新视野同样以玩家格为圆心由内向外长出来，两块同时进行、互相咬合。
+function animateView(oldO, newO) {
+  return new Promise(resolve => {
+    const canAnimate = CFG.animMs > 0 && typeof requestAnimationFrame === 'function' && camEl;
+    if (!canAnimate) { render(); resolve(); return; }
+    const n = CFG.boxSize;
+    const cell = (gridEl.clientWidth || 320) / n;
+    const dX = (newO.x - oldO.x) * cell;      // 镜头位移（世界坐标差）
+    const dY = (newO.y - oldO.y) * cell;
+
+    // 裁切圆心：玩家分别在「新视野」和「旧视野」里的像素位置
+    const cx = (S.player.x - newO.x + 0.5) * cell;
+    const cy = (S.player.y - newO.y + 0.5) * cell;
+    const oxOld = (S.player.x - oldO.x + 0.5) * cell;
+    const oyOld = (S.player.y - oldO.y + 0.5) * cell;
+    const FULL = '160%';
+    paint(cells2, newO);
+    grid2El.style.transition = 'none';
+    grid2El.style.transform = `translate(${dX}px, ${dY}px)`;   // 起手与旧视野世界对齐
+    grid2El.style.clipPath = `circle(0% at ${cx}px ${cy}px)`;
+    gridEl.style.transition = 'none';
+    gridEl.style.transform = 'translate(0px, 0px)';
+    gridEl.style.clipPath = 'none';
+    const finish = () => {
+      paint(cells, newO);
+      gridEl.style.transition = 'none';
+      gridEl.style.transform = 'translate(0px, 0px)';
+      gridEl.style.clipPath = 'none';
+      grid2El.style.transition = 'none';
+      grid2El.style.transform = 'translate(0px, 0px)';
+      grid2El.style.clipPath = `circle(0% at ${cx}px ${cy}px)`;
+      render();
+      resolve();
+    };
+    const PAN = 140, BLOOM = 260, ERODE_DELAY = 70;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      // ① 平移：两层同步滑到终点，世界始终连贯
+      gridEl.style.transition = `transform ${PAN}ms cubic-bezier(.33,.7,.4,1)`;
+      gridEl.style.transform = `translate(${-dX}px, ${-dY}px)`;
+      grid2El.style.transition = `transform ${PAN}ms cubic-bezier(.33,.7,.4,1)`;
+      grid2El.style.transform = 'translate(0px, 0px)';
+      setTimeout(() => {
+        // ② 交接：新视野由内向外长出来…
+        grid2El.style.transition = `clip-path ${BLOOM}ms cubic-bezier(.2,.7,.4,1)`;
+        grid2El.style.clipPath = `circle(${FULL} at ${cx}px ${cy}px)`;
+
+        // …旧视野稍晚一点由外向内挖掉，保证任何一帧都有画面接着
+        setTimeout(() => {
+          gridEl.style.transition = `clip-path ${BLOOM - ERODE_DELAY}ms cubic-bezier(.55,.1,.7,.4)`;
+          gridEl.style.clipPath = `circle(0% at ${oxOld}px ${oyOld}px)`;
+        }, ERODE_DELAY);
+        setTimeout(finish, BLOOM + 40);
+      }, PAN);
+    }));
+  });
+}
+
+function chaseNextCell(m) {
+  if (S.fx.cloak > 0) return null;
+  const dx = S.player.x - m.pos.x, dy = S.player.y - m.pos.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > CFG.chaseRadius) return null;
+  const step = { x: m.pos.x, y: m.pos.y };
+  if (Math.abs(dx) >= Math.abs(dy)) step.x += Math.sign(dx); else step.y += Math.sign(dy);
+  return step;
+}
+
+function updateHud() {
+  const staEl = document.getElementById('s-sta');
+  staEl.textContent = Math.round(S.stamina);
+  staEl.classList.toggle('bad', S.stamina < 0);
+  document.getElementById('s-atk').textContent = S.atk;
+  document.getElementById('s-hp').textContent = S.hp;
+  document.getElementById('s-crit').textContent = Math.round(S.crit * 100) + '%';
+  document.getElementById('s-dodge').textContent = Math.round(S.dodge * 100) + '%';
+  document.getElementById('s-round').textContent = S.round;
+  document.getElementById('s-depth').textContent = S.maxDepth;
+  document.getElementById('s-rope').textContent = S.rope;
+  document.getElementById('s-tick').textContent = S.stepInRound;
+  document.getElementById('barfill').style.width = Math.max(0, Math.min(100, S.stamina / S.staminaMax * 100)) + '%';
+  const b = cellAt(S.player.x, S.player.y).biome;
+  document.getElementById('zone-name').textContent = ZONE_NAME[b];
+  document.getElementById('zone-wind').innerHTML =
+    `摆轮风 <b class="key">${ARROW[globalWindDir()]}</b> · ${ticksToWind()} 条后`;
+  const ex = nearestBy(p => cellAt(p.x, p.y).extract);
+  document.getElementById('zone-exit').textContent = ex ? `表冠 ${ex.dist.toFixed(1)}` : '表冠 · 附近没有';
+  const st = nearestBy(p => { const c = cellAt(p.x, p.y); return c.item && c.item.kind === 'stamina' && !S.taken.has(key(p)); });
+  document.getElementById('zone-stam').innerHTML = st
+    ? `<span class="key">补给点 ${st.dist.toFixed(1)}</span>`
+    : '<span class="key">补给点 · 附近没有</span>';
+  document.getElementById('zone-step').textContent = `还能走 ${Math.round(S.stamina)} 步`;
+  const mi = moonIn();
+  const moonEl = document.getElementById('moon');
+  if (gameMode === 'tutorial') { moonEl.style.display = 'none'; }
+  else {
+    moonEl.style.display = '';
+    if (mi === 0) { moonEl.textContent = '本轮报时'; moonEl.className = 'now'; }
+    else { moonEl.textContent = `报时 ${mi} 轮`; moonEl.className = mi <= 2 ? 'warn' : ''; }
+  }
+  const q = document.getElementById('queue');
+  let html = '';
+  for (let i = 0; i < S.rope; i++) {
+    const d = S.queue[i];
+    const nn = telegraph ? `<i>${i + 1}</i>` : '';
+    html += d ? `<span class="slot on" data-i="${i + 1}">${ARROW[d]}${nn}</span>` : `<span class="slot" data-i="${i + 1}">${nn}</span>`;
+  }
+  html += `<span class="cnt${S.queue.length >= S.rope ? ' full' : ''}">${S.queue.length}/${S.rope}</span>`;
+  q.innerHTML = html;
+  const fxEl = document.getElementById('fx');
+  const fxList = [];
+  if (S.fx.freeze > 0) fxList.push(`定身 ${S.fx.freeze} 步`);
+  if (S.fx.cloak > 0) fxList.push(`隐身 ${S.fx.cloak} 步`);
+  if (S.fx.bait > 0) fxList.push(`诱饵 ${S.fx.bait} 步`);
+  fxEl.innerHTML = fxList.map(t => `<span>${t}</span>`).join('');
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    const k = btn.dataset.tool;
+    const n = S.tools[k];
+    const name = k === 'freeze' ? '定身' : k === 'cloak' ? '隐身' : '诱饵';
+    btn.textContent = `${name} ×${n}`;
+    btn.disabled = S.busy || S.over || n <= 0 || S.fx[k] > 0;
+    btn.classList.toggle('on', S.fx[k] > 0);
+  });
+  const busy = S.busy || S.over;
+  document.getElementById('go').disabled = busy || !S.queue.length;
+  const goWhy = document.getElementById('go-why');
+  if (goWhy) goWhy.textContent = !S.queue.length ? '先刻位，再松手' : '';
+  document.getElementById('undo').disabled = busy || !S.queue.length;
+  document.getElementById('clear').disabled = busy || !S.queue.length;
+  document.getElementById('endround').disabled = busy;
+}
+
+const logEl = document.getElementById('log');
+
+function log(text, cls) {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = text;
+  logEl.appendChild(line);
+  while (logEl.children.length > 2) logEl.removeChild(logEl.firstChild);
+}
+
+function flash(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 400);
+}
+
+// ═════════════ 交互 ═════════════
+function pushCmd(d) {
+  if (gameMode === 'menu') return;
+  if (S.busy || S.over || S.phase !== 'plan') return;
+  if (typeof tutGateBlock === 'function' && tutGateBlock(d)) return;
+  if (S.queue.length >= S.rope) { log('刻位满了。', 'warn'); return; }
+  if (S.queue.length === 3) tutSay('queue:3');
+  S.queue.push(d);
+    updateHud();
+}
+document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { pushCmd(b.dataset.d); b.blur(); }));
+document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => { pushCmd(b.dataset.cmd); b.blur(); }));
+document.querySelectorAll('[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (S.busy || S.over) return;
+    const k = btn.dataset.tool;
+    if (S.tools[k] <= 0 || S.fx[k] > 0) return;
+    S.tools[k]--;
+    if (k === 'freeze') { S.fx.freeze = 3; log('棘爪卡住。怪停 3 拍。', 'good'); }
+    if (k === 'cloak') { S.fx.cloak = 5; log('垫了毡。5 拍不被追。', 'good'); }
+    if (k === 'bait') { S.fx.bait = 4; log('反齿一咬。怪退 4 拍。', 'good'); }
+    updateHud();
+  });
+});
+document.getElementById('undo').addEventListener('click', () => { if (!S.busy && !S.over) { S.queue.pop(); if (typeof tutCheckTick === 'function') tutCheckTick('c2'); updateHud(); } });
+// v3.0：点队列格删掉那一条（后面的往前挪）；Shift+点 = 从这一条起截断
+document.getElementById('queue').addEventListener('click', ev => {
+  if (S.busy || S.over) return;
+  const el = ev.target && ev.target.closest ? ev.target.closest('.slot') : null;
+  if (!el) return;
+  const i = Number(el.dataset.i);
+  if (!(i >= 1) || i > S.queue.length) return;
+  if (ev.shiftKey) { S.queue = S.queue.slice(0, i - 1); if (typeof tutCheckTick === 'function') tutCheckTick('c5'); }
+  else { S.queue.splice(i - 1, 1); if (typeof tutCheckTick === 'function') tutCheckTick('c4'); }
+  updateHud();
+});
+document.getElementById('clear').addEventListener('click', () => { if (!S.busy && !S.over) { S.queue = []; if (typeof tutCheckTick === 'function') tutCheckTick('c3'); updateHud(); } });
+document.getElementById('go').addEventListener('click', () => { if (!S.busy && !S.over && S.queue.length) execute(); });
+document.getElementById('endround').addEventListener('click', async () => {
+  if (S.busy || S.over) return;
+  S.queue = [];
+  S.lastNet = { x: 0, y: 0 };
+
+  // 过轮不是免费的：算作原地等一步
+  S.stamina -= 1;
+  S.stepInRound = 1;
+  S.busy = true; setBusy(true);
+  monstersStep(m => { fight(m); });
+  await flushBattles();
+  log('过了一拍。张力 -1。', 'warn');
+  await endOfRound();
+});
+document.getElementById('retreat').addEventListener('click', async () => {
+  if (S.busy || S.over) return;
+  // 教程里：站在表冠上按这一下才算过关
+  if (gameMode === 'tutorial' && tutStage >= 0) {
+    const st = TUT_STAGES[tutStage];
+    if (st.extractAtGoal && S.player.x === st.goal.x && S.player.y === st.goal.y) {
+      tutWin();
+      return;
+    }
+  }
+  S.busy = true; setBusy(true);
+  if (S.depth >= CFG.guardDepth) {
+    const ms = extractGuardStats();
+    const res = battleSim(playerStats(), ms, makeRng(S.round * 104729 + S.stamina | 0));
+    await playBattle({ label: '擒纵叉守卫', ps: playerStats(), ms, ex: res.ex, win: res.win, cost: 0, drop: null });
+    S.over = true;
+    clearRun();
+    if (res.win) S.calibrated = true;
+    if (res.win) {
+      const g = bankRun(scoreOf().total, true);
+      showSheet('over', '校准', `已击败擒纵叉守卫。<b>钟重新走了。</b><br>拾取物资 <b>${S.taken.size}</b>（普通 ${S.picks.normal} / 淬火 ${S.picks.rich}）` +
+        `<br>${scoreLine()}<br>带回 <b>${g}</b> 个零件　累计 <b>${META.parts}</b>`);
+    }
+    else showSheet('over', '断弦', `未能击败擒纵叉守卫。<br>终止于深度 <b>${S.depth}</b>。这趟的物资留在机芯里。`);
+    setBusy(true);
+    return;
+  }
+  S.over = true;
+  if (gameMode === 'tutorial') {
+    // 教程到此为止：把表冠拧开，交回主菜单/正式游玩
+    gameMode = 'normal';
+    CFG.moonEvery = MOON_NORMAL;
+    document.getElementById('tutdone').classList.add('show');
+    setBusy(true);
+    log('出师了。', 'good');
+    return;
+  }
+  showSheet('over', '收线',
+    (() => { const g = bankRun(scoreOf().total, false);
+      return `游丝收回。<b>钟仍停着。</b><br>拾取物资 <b>${S.taken.size}</b>（普通 ${S.picks.normal} / 淬火 ${S.picks.rich}）` +
+        `<br>${scoreLine()}<br>带回 <b>${g}</b> 个零件　累计 <b>${META.parts}</b>`;
+    })());
+  setBusy(true);
+});
+document.addEventListener('keydown', e => {
+  if (gameMode === 'menu') return;     // 主菜单期间不接受棋盘输入
+  const map = {
+    ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R',
+    w:'U', W:'U', a:'L', A:'L', s:'D', S:'D', d:'R', D:'R',
+  };
+  if (map[e.key]) { e.preventDefault(); if (!e.repeat) pushCmd(map[e.key]); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (talkQueue.length) { nextTalk(); return; }
+    if (!S.busy && !S.over && S.queue.length) execute();
+    return;
+  }
+  if (e.key === ' ' || e.code === 'Space' || e.key === 'Spacebar') {
+    e.preventDefault();
+    if (!e.repeat) pushCmd('W');       // 空格 = 等，全局可用（焦点在按钮上也抢过来）
+    return;
+  }
+  if (e.key === 'Backspace') { e.preventDefault(); if (!S.busy && !S.over) { S.queue.pop(); updateHud(); } return; }
+  if (e.key === 'Escape') { e.preventDefault(); if (!S.busy && !S.over) { S.queue = []; updateHud(); } return; }
+  if (e.key === '1' || e.key === '2' || e.key === '3') {
+    const k = e.key === '1' ? 'freeze' : e.key === '2' ? 'cloak' : 'bait';
+    const btn = document.querySelector(`[data-tool="${k}"]`);
+    if (btn && !btn.disabled) btn.click();
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    if (!S.busy && !S.over && cellAt(S.player.x, S.player.y).extract) document.getElementById('retreat').click();
+  }
+  if (e.key === 't' || e.key === 'T') { telegraph = !telegraph; refreshToggle(); render(); }
+  if (e.key === 'f' || e.key === 'F') {
+    battleSpeed = battleSpeed === 1 ? 2 : battleSpeed === 2 ? 0 : 1;
+    setSpeedLabel();
+  }
+});
+document.querySelectorAll('[data-sp]').forEach(b => {
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    battleSpeed = Number(b.dataset.sp);
+    setSpeedLabel();
+  });
+});
+
+function setBusy(b) {
+  document.querySelectorAll('[data-d]').forEach(x => x.disabled = b);
+  document.querySelectorAll('[data-cmd]').forEach(x => x.disabled = b);
+  if (b) {
+    ['go','undo','clear','retreat','endround'].forEach(id => document.getElementById(id).disabled = true);
+    document.querySelectorAll('[data-tool]').forEach(x => x.disabled = true);
+  } else updateHud();
+}
+
+function showSheet(id, title, body) {
+  document.getElementById(id + '-title').textContent = title;
+  document.getElementById(id + '-body').innerHTML = body;
+  document.getElementById(id).classList.add('show');
+}
+document.getElementById('restart').addEventListener('click', () => {
+  document.getElementById('over').classList.remove('show');
+  logEl.innerHTML = '';
+  startRun('normal');
+});
+
+// ═════════════ 主菜单 ═════════════
+function closeAllSheets() {
+  ['menu', 'over', 'battle', 'tutdone'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('show');
+  });
+}
+
+function applyPerks() {
+  const pk = META.perks || {};
+  if (pk.tension) { S.staminaMax += 5 * pk.tension; S.stamina = S.staminaMax; }
+  if (pk.rope) S.rope += pk.rope;
+  if (pk.atk) S.atk += pk.atk;
+  if (pk.item) pickItem('atk', true, false);
+  renderMenu();
+}
+
+function startRun(mode) {
+  closeAllSheets();
+  if (mode === 'normal') { META.runsPlayed = (META.runsPlayed || 0) + 1; saveMeta(); }
+  gameMode = mode;
+  tutStage = -1;
+  tutSeen = {};
+  CFG.moonEvery = MOON_NORMAL;
+  logEl.innerHTML = '';
+  document.getElementById('tuthint').classList.remove('show');
+  const tb = document.getElementById('tutbar');
+  if (tb) tb.classList.remove('show');
+  newRun();
+  applyPerks();
+  ensureMonsters();
+  render();
+  setBusy(false);
+  checkExtract();
+  log('刻位，然后松手。');
+  log('数字是胜率。');
+  saveRun();
+}
+document.getElementById('m-continue').addEventListener('click', () => resumeRun());
+// 切出/关后台：只有处于静态时刻才落盘；移动中不覆盖上一次快照
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveRun(); });
+window.addEventListener('pagehide', () => saveRun());
+window.addEventListener('beforeunload', () => saveRun());
+
+document.getElementById('tut-skip').addEventListener('click', () => { if (gameMode === 'tutorial') finishTutorial(); });
+applySettings();
+document.getElementById('anim').addEventListener('click', () => {
+  SETTINGS.reducedMotion = !SETTINGS.reducedMotion;
+  saveSettings();
+  applySettings();
+});
+document.querySelectorAll('#m-perks button').forEach(b => {
+  b.addEventListener('click', () => {
+    const k = b.dataset.perk, p = PERKS[k];
+    if (!p) return;
+    const n = META.perks[k] || 0;
+    if (n >= p.max) return;
+    const cost = perkCost(k);
+    if (META.parts < cost) return;
+    META.parts -= cost;
+    META.perks[k] = n + 1;
+    saveMeta();
+    renderMenu();
+  });
+});
+renderMenu();
+document.getElementById('m-tutorial').addEventListener('click', () => { closeAllSheets(); startTutorial(); });
+document.getElementById('m-play').addEventListener('click', () => startRun('normal'));
+document.getElementById('tutdone-play').addEventListener('click', () => startRun('normal'));
+document.getElementById('tutdone-menu').addEventListener('click', () => {
+  closeAllSheets();
+  document.getElementById('menu').classList.add('show');
+});
+// 按钮在面板里，点它会冒泡到面板那个「点哪都能继续」的监听器上，
+// 不拦一下就会一次点击跳两句。
+document.getElementById('talk-next').addEventListener('click', (e) => { e.stopPropagation(); nextTalk(); });
+document.getElementById('talk').addEventListener('click', nextTalk);
+document.getElementById('help').addEventListener('click', () => document.getElementById('rules').classList.add('show'));
+document.getElementById('rules-close').addEventListener('click', () => document.getElementById('rules').classList.remove('show'));
+
+const tilebox = document.getElementById('tilebox');
+document.getElementById('tilebox-head').addEventListener('click', () => {
+  const open = tilebox.classList.toggle('open');
+  document.getElementById('tilebox-arrow').textContent = open ? '▴ 收起' : '▾ 展开';
+});
+
+const tgBtn = document.getElementById('tg');
+
+function refreshToggle() {
+  tgBtn.textContent = telegraph ? '预告 开' : '预告 关';
+  tgBtn.style.color = telegraph ? '#ffd24a' : '';
+}
+tgBtn.addEventListener('click', () => { telegraph = !telegraph; refreshToggle(); render(); });
+
+// ═════════════ 启动 ═════════════
+// 棋盘按容器实际尺寸撑满（正方形，取宽高较小的那个），窗口变化时重算
+function fitBoard() {
+  const b = document.getElementById('board');
+  const cam = document.getElementById('cam');
+  if (!b || !cam || !b.clientWidth || !b.clientHeight) return;
+  const s = Math.max(180, Math.min(b.clientWidth - 8, b.clientHeight - 8));
+  cam.style.setProperty('--gridw', s + 'px');
+}
+fitBoard();
+window.addEventListener('resize', fitBoard);
+window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
+newRun();
+ensureMonsters();
+refreshToggle();
+setSpeedLabel();
+render();
+checkExtract();
+setBusy(true);
+
+</script>
+<script>
+// 转齿教学演示窗：两页循环动画。
+// 节奏必须和游戏一致：角色先走一格 → 世界走拍 → 门才转一格 → 角色再走。
+// 门的转角完全按游戏里的 rotMask 算（基位朝下，每拍顺时针 90°）。
+
+const DOOR_BASE_ANGLE = 180;          // 门缝初始朝下（D），和 rotMask 的基位一致
+const DOOR_DIR_NAME = { U: '上', R: '右', D: '下', L: '左' };
+
+let doorPage = 1;
+let doorSeq = 0;
+let doorOnDone = null;
+
+// 走了 k 拍之后门的转角：上→右→下→左 循环，每拍 90°
+// 注意：这里故意不取模。270° 的下一格要显示成 360°，
+// 否则 CSS 会从 270 直接插值回 0，看起来是逆时针倒转 270°。
+function doorAngleAfter(ticks) {
+  return DOOR_BASE_ANGLE + ticks * 90;
+}
+
+function doorGapDir(angle) {
+  const a = ((angle % 360) + 360) % 360;
+  if (a === 0) return 'U';
+  if (a === 90) return 'R';
+  if (a === 180) return 'D';
+  return 'L';
+}
+
+function doorSetPlayer(i) {
+  const el = document.getElementById('dplayer');
+  const cs = 64, gap = 8;
+  if (el) el.style.left = (i * (cs + gap) + cs / 2 - 9) + 'px';
+}
+
+function doorSetNotch(angle, hot, instant) {
+  const n = document.getElementById('dnotch');
+  if (!n) return;
+  if (instant) {
+    const prev = n.style.transition;
+    n.style.transition = 'none';
+    n.style.transform = 'rotate(' + angle + 'deg)';
+    if (typeof n.offsetWidth === 'number') void n.offsetWidth;   // 强制重排，让跳变立即生效
+    n.style.transition = prev || '';
+  } else {
+    n.style.transform = 'rotate(' + angle + 'deg)';
+  }
+  n.classList.toggle('hot', !!hot);
+}
+
+function doorSetSand(on) {
+  const c = document.getElementById('dc1');
+  if (c) c.classList.toggle('sand', !!on);
+}
+
+function doorLog(t) {
+  const el = document.getElementById('door-log');
+  if (el) el.textContent = t;
+}
+
+function doorFlash(state) {
+  const g = document.getElementById('dc2');
+  if (!g) return;
+  g.classList.remove('ok', 'no');
+  if (state) g.classList.add(state);
+}
+
+const doorSleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function doorPlay(page) {
+  const my = ++doorSeq;
+  const alive = () => my === doorSeq && document.getElementById('door').classList.contains('show');
+
+  // ① 复位：角色回到最左边，门缝朝下
+  doorSetPlayer(0);
+  doorSetNotch(DOOR_BASE_ANGLE, false, true);
+  doorSetSand(false);
+  doorFlash(null);
+  doorLog('游丝在最左边。');
+  await doorSleep(900);
+  if (!alive()) return;
+
+  // ② 第一步：角色先走一格（走完停一下让玩家看清）
+  if (page === 2) doorSetSand(true);
+  await doorSleep(200);
+  doorSetPlayer(1);
+  doorLog(page === 2 ? '走一格，踩上磨屑。' : '走一格。');
+  await doorSleep(760);
+  if (!alive()) return;
+
+  // ③ 这一步走完，世界才走拍，门跟着转
+  const ticks = page === 2 ? 2 : 1;
+  let angle = DOOR_BASE_ANGLE;
+  for (let t = 0; t < ticks; t++) {
+    angle = doorAngleAfter(t + 1);
+    doorSetNotch(angle, true);
+    doorLog(ticks === 2 ? ('磨屑让世界多走一拍，门转第 ' + (t + 1) + ' 格。') : '门跟着转一格。');
+    await doorSleep(520);
+    if (!alive()) return;
+  }
+  const gap = doorGapDir(angle);
+  doorLog('门转完，门缝朝' + DOOR_DIR_NAME[gap] + '。');
+  await doorSleep(620);
+  if (!alive()) return;
+
+  // ④ 第二步：朝门走
+  if (gap === 'L') {
+    doorSetPlayer(2);
+    doorFlash('ok');
+    doorLog('门缝朝左，正好走进去。');
+  } else {
+    doorFlash('no');
+    doorLog('门缝朝' + DOOR_DIR_NAME[gap] + '，进不去。');
+  }
+  await doorSleep(1900);
+  if (!alive()) return;
+  doorPlay(doorPage);
+}
+
+function doorRefresh() {
+  document.getElementById('door-pages').textContent = '第 ' + doorPage + ' / 2 页';
+  document.getElementById('door-tip').textContent = doorPage === 2 ? '磨屑一步，轮系多走一拍。' : '看它走，再看它转。';
+  document.getElementById('door-tip').classList.toggle('warn', doorPage === 2);
+  document.getElementById('door-prev').disabled = doorPage === 1;
+  document.getElementById('door-next').style.display = doorPage === 1 ? '' : 'none';
+  document.getElementById('door-ok').style.display = doorPage === 2 ? '' : 'none';
+  doorPlay(doorPage);
+}
+
+function showDoorDemo(onDone) {
+  doorPage = 1;
+  doorOnDone = onDone || null;
+  // 先把弹窗亮出来再放动画，顺序反了动画会以为弹窗没开
+  document.getElementById('door').classList.add('show');
+  doorRefresh();
+}
+
+function doorClose() {
+  doorSeq++;
+  document.getElementById('door').classList.remove('show');
+  if (doorOnDone) { const f = doorOnDone; doorOnDone = null; f(); }
+}
+
+if (typeof document !== 'undefined' && document.getElementById) {
+  const prev = document.getElementById('door-prev');
+  const next = document.getElementById('door-next');
+  const ok = document.getElementById('door-ok');
+  if (next) next.addEventListener('click', () => { doorPage = 2; doorRefresh(); });
+  if (prev) prev.addEventListener('click', () => { doorPage = 1; doorRefresh(); });
+  if (ok) ok.addEventListener('click', () => doorClose());
+}
+
+// 预览入口：地址栏带 #door 直接看弹窗
+if (typeof location !== 'undefined' && typeof document !== 'undefined' && location.hash === '#door') {
+  setTimeout(() => { try { showDoorDemo(); } catch (e) { console.error(e); } }, 200);
+}
+
+</script>
+<div id="tbnav" style="display:none;position:fixed;top:6px;right:8px;z-index:95;gap:6px;font:12px/1.4 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+<a href="/home.html" style="color:#ffd98a;background:rgba(20,26,34,.78);border:1px solid rgba(232,184,102,.45);border-radius:999px;padding:4px 10px;text-decoration:none">← 作品介绍</a>
+<a href="/book.html" style="color:#ffd98a;background:rgba(20,26,34,.78);border:1px solid rgba(232,184,102,.45);border-radius:999px;padding:4px 10px;text-decoration:none">项目书</a>
+</div>
+<script>if(location.protocol!=="file:"&&(location.pathname==="/play.html"||location.pathname==="/pure.html"||location.pathname==="/play")){var n=document.getElementById("tbnav");if(n)n.style.display="flex";}</script>
+</body>
+</html>

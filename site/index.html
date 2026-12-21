@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>作品集 · lorabbit</title>
+<style>
+  :root{
+    --bg:#14181e; --panel:#1b2027; --line:rgba(255,255,255,.10);
+    --text:#e6e9ee; --dim:#98a1ad; --gold:#d9b06a; --gold-2:#f0d29b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #232a33 0%, transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) clamp(18px,4vw,32px) 64px}
+  header{margin-bottom:clamp(28px,5vw,48px)}
+  .kicker{font-size:13px;letter-spacing:.18em;color:var(--gold);margin-bottom:14px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:0 0 12px;font-weight:700;letter-spacing:.02em}
+  .sub{color:var(--dim);font-size:clamp(14px,1.6vw,16px);line-height:1.8;max-width:52em}
+  .grid{display:grid;gap:clamp(16px,2.4vw,22px);grid-template-columns:1fr}
+  @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:1040px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+    border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,24px);
+    display:flex;flex-direction:column;gap:12px;
+    transition:border-color .2s, transform .2s;
+  }
+  .card:hover{border-color:rgba(217,176,106,.45);transform:translateY(-2px)}
+  .card h2{margin:0;font-size:clamp(20px,2.4vw,24px);letter-spacing:.02em;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:500;letter-spacing:.08em;padding:3px 9px;border-radius:999px;border:1px solid rgba(217,176,106,.5);color:var(--gold);white-space:nowrap}
+  .tag.soft{border-color:var(--line);color:var(--dim)}
+  .desc{color:var(--dim);font-size:14px;line-height:1.85;margin:0;flex:1}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  a.btn{
+    text-decoration:none;color:var(--text);font-size:13.5px;
+    border:1px solid var(--line);border-radius:10px;padding:9px 14px;
+    transition:background .18s,border-color .18s;
+  }
+  a.btn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
+  a.btn.primary{background:rgba(217,176,106,.14);border-color:rgba(217,176,106,.55);color:var(--gold-2)}
+  a.btn.primary:hover{background:rgba(217,176,106,.22)}
+  a.btn.ghost{color:var(--dim)}
+  footer{margin-top:clamp(30px,5vw,52px);color:var(--dim);font-size:12.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:18px}
+  footer a{color:var(--dim)}
+  .offline{margin-top:14px;font-size:12.5px;color:#7b8492}
+  .cvline{text-align:center;margin:0 0 22px;font-size:14px;letter-spacing:.04em}
+  .cvlink{color:#d9b06a;text-decoration:none;border-bottom:1px dashed rgba(217,176,106,.5);padding-bottom:2px}
+  .cvlink:hover{border-bottom-style:solid}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">作品集</div>
+    <h1>lorabbit</h1>
+    <p class="sub">三款自己从零做起的独立游戏。每一款都可以直接看代码、看设计文档，前两款还能在浏览器里直接试玩。</p>
+  </header>
+
+  <p class="cvline"><a class="cvlink" href="简历.md">作者简历</a></p>
+
+  <section class="grid">
+
+    <article class="card">
+      <h2>巨钟 <span class="tag">更新中</span></h2>
+      <p class="desc">发条钟主题的单机指令推演 roguelike。先在脑中排好一串方向指令，松手后整串一次执行，靠推演和有限的张力越走越深，最后回到表冠撤离。</p>
+      <div class="btns">
+        <a class="btn primary" href="play.html">在线试玩</a>
+        <a class="btn" href="book.html">游戏拆解</a>
+        <a class="btn ghost" href="https://github.com/lorabbit1412/tickbound" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>一画一数 <span class="tag">立项初期</span></h2>
+      <p class="desc">在一张有限的草稿纸上，用数字、公式和定理搭一座会自己运转的工厂。拖动数字牌与机器牌接好输出口，让数字自己流动、被运算，再交付订单。</p>
+      <div class="btns">
+        <a class="btn primary" href="yihua/play.html">在线试玩</a>
+        <a class="btn" href="yihua/design.html">游戏拆解</a>
+        <a class="btn ghost" href="https://github.com/lorabbit1412/yihua-yishu" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>伊薇打字机 <span class="tag soft">Windows 桌面程序</span></h2>
+      <p class="desc">一个坐在小电脑前敲键盘的桌面桌宠。它会统计你输入法上屏过的汉字，之后用自己的小电脑从你打过的字里随机敲出来，撞上词句时会有小演出。</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/lorabbit1412/eve-typewriter" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </article>
+
+  </section>
+
+  <footer>
+    <div>巨钟与一画一数可以直接在浏览器试玩；伊薇打字机是 Windows 桌面程序，请到仓库的 Release 页面下载单文件运行。</div>
+    <div class="offline">本页为本地预览版。正式发布前会部署到静态托管，确保任何时间都能打开。</div>
+  </footer>
+</div>
+</body>
+</html>
