@@ -65,7 +65,7 @@
   #card b{color:var(--text);font-size:12px}
   #card .sym{display:inline-block;min-width:18px;text-align:center;font-weight:700;margin-right:5px}
   #cam{position:relative; --gridw:min(96vw,52vh); width:var(--gridw); aspect-ratio:1;
-    overflow:hidden; border-radius:10px}  #grid,#grid2{
+    overflow:hidden; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}  #grid,#grid2{
     --n:10;
     position:absolute; inset:0;
     display:grid; grid-template-columns:repeat(var(--n),1fr); grid-template-rows:repeat(var(--n),1fr);
@@ -96,7 +96,7 @@
   #talk{position:absolute;left:5px;right:5px;bottom:5px;z-index:20;display:none;
     align-items:flex-end;gap:8px}
   #talk.show{display:flex}
-  #talk .ava{width:52px;height:52px;flex:none;border-radius:50%;
+  #talk .ava::after{content:''}
     background:radial-gradient(circle at 35% 30%,#7a6240,#2b2419);
     border:2px solid rgba(255,210,74,.6);display:flex;align-items:center;justify-content:center;
     font-size:22px;font-weight:800;color:#ffd24a;box-shadow:0 3px 10px rgba(0,0,0,.55)}
@@ -246,12 +246,251 @@
   /* 导师卡片：目标元素挖洞高亮（其余地方压暗） */
   .coach-target{position:relative;z-index:65;box-shadow:0 0 0 9999px rgba(0,0,0,.55),0 0 0 2px #ffd24a !important;border-radius:8px}
   #coachcard{z-index:80}
+  /* 游丝叠在格子上：只显示螺旋线本身，底下的地砖/地板照样看得见 */
+  .cell.art-p{background-repeat:no-repeat}
+  .cell.art-p.p{background-color:transparent !important;box-shadow:none !important}
+  /* 游丝叠层：独立子元素，透明底，压在格子底色之上、文字之下 */
+  .cell .p-art{position:absolute;inset:0;background-size:112%;background-position:center;background-repeat:no-repeat;pointer-events:none;z-index:1}
+  /* 整体压暗：地板、特殊格都降一点亮度，减少白色含量 */
+  .cell{filter:saturate(.95) brightness(.9)}
+  .cell .p-art{filter:brightness(1.25) saturate(1.1)}
+  .cell.art-p{background-color:transparent !important;box-shadow:none !important}
+  /* ── 立体感 ── 每格是一块独立的金属板：顶边受光、底边压暗、略投影 */
+  #grid,#grid2{gap:3px !important;padding:4px !important;background:#0a0c0f !important}
+  #skel{gap:3px !important;padding:4px !important}
+  .cell{border-radius:4px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.6) !important}
+  .cell.obstacle{box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.6) !important}
+  .cell.collapsed{box-shadow:inset 0 2px 6px rgba(0,0,0,.9),inset 0 0 0 1px rgba(0,0,0,.6) !important}
+  /* 地形贴图加一层轻微内阴影，显得有厚度 */
+  .cell[style*="background-image"]{background-color:#1a1d21}
+  /* 空齿倒计时角标：小号数字压在右下角，不挡贴图 */
+  .cell .cd{position:absolute;right:3px;bottom:1px;font-size:calc(var(--gridw) / var(--n) * 0.26);color:#ff8b6b;text-shadow:0 0 3px #000;z-index:2;pointer-events:none}
+  /* 规则面板：固定在屏幕上、圆角卡片、可滚，头部和底部按钮不随内容滚走 */
+  #rules{position:fixed;inset:6vh 50% auto 50%;transform:translateX(-50%);width:min(94vw,760px);max-height:88vh;
+    background:#161a20;border:1px solid rgba(255,210,74,.35);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.7);
+    display:none;flex-direction:column;align-items:stretch;gap:8px;padding:16px 18px;overflow:auto}
+  #rules.show{display:flex}
+  #rules h2{font-size:17px;margin:0;color:#ffd24a;letter-spacing:.1em;flex:none}
+  #rules .rules-grid, #rules .rules{overflow:visible}
+  #rules .rules{flex:1 1 auto;padding-right:4px}
+  #rules .rules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0 12px;width:100%}
+  #rules .rules{width:100%;box-sizing:border-box;font-size:12px;color:var(--dim);line-height:1.95;text-align:left;max-width:none}
+  #rules .rg-note{flex:none}
+  #rules > button{align-self:center;flex:none}
+  #rules form, #rules .sheet-close{flex:none}
+  .rules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0 12px}
+  .rg-item{display:flex;gap:8px;align-items:flex-start;background:#20242c;border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:7px 9px;text-align:left}
+  .rg-pic{width:34px;height:34px;flex:none;border-radius:6px;background:#0b0d10;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .rg-txt b{display:block;font-size:13px;color:var(--text);letter-spacing:.04em}
+  .rg-txt span{font-size:11px;color:var(--dim);line-height:1.6;display:block}
+  .rg-note{font-size:11px;color:var(--dim);margin:4px 0 10px;line-height:1.7}
+  .rules b{color:var(--text)}
+
+  /* ═════════ 蒸汽朋克 · 签名 UI（只做外观覆盖，不改结构） ═════════ */
+  :root{
+    --bg:#14110d; --panel:#1d1915; --panel2:#241f19; --line:rgba(217,180,106,.18);
+    --brass:#d9b46a; --brass2:#b8873c; --copper:#c0703e;
+    --text:#efe6d2; --dim:#a3947a; --warn:#e8b04a; --bad:#e0604a; --good:#7fc98a;
+    --font:"Noto Serif SC","Songti SC","STSong","SimSun","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  }
+  html,body{font-family:var(--font);background:
+      radial-gradient(1200px 600px at 50% -10%,#2a231a 0%,#14110d 60%),
+      repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),var(--bg)}
+  #hud{background:linear-gradient(180deg,#241e17,#1c1712);border-bottom:1px solid var(--line);
+       box-shadow:0 2px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(217,180,106,.15);padding:7px 12px 6px}
+  .stat .k{color:var(--dim);letter-spacing:.08em;font-size:10px}
+  .stat .v{color:var(--text);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+  .stat .v.bump{color:var(--brass)}
+  #moon{color:var(--dim);border:1px solid var(--line);background:rgba(0,0,0,.25);border-radius:999px}
+  #moon.warn{color:var(--warn);border-color:rgba(232,176,74,.5)}
+  #moon.now{color:var(--bad);border-color:rgba(224,96,74,.6);background:rgba(224,96,74,.12)}
+  #bar{height:5px;background:#0d0b09;border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+  #barfill{background:linear-gradient(90deg,#7a4f20,#c89a4a 60%,#f0d08a);box-shadow:0 0 6px rgba(217,180,106,.45)}
+  #zone{background:#18140f;border-bottom:1px solid var(--line);color:var(--dim);letter-spacing:.03em}
+  #zone b{color:var(--brass)}
+  #zone .key{color:var(--copper)}
+  #board{background:
+      radial-gradient(60% 60% at 50% 40%,rgba(217,180,106,.07),transparent 70%),
+      repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,transparent 1px 38px),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 38px)}
+  /* 棋盘外框：黄铜包边 + 内凹 */
+  #cam{border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 0 1px rgba(217,180,106,.35),
+       0 0 0 6px #1b1611,0 0 0 7px rgba(217,180,106,.22),inset 0 0 0 2px #000}
+  /* 按钮统一黄铜质感 */
+  button{font-family:var(--font)}
+  #dpad button,#acts button,#legend button,.bspeed button,#tools button,#tut-skip{
+    background:linear-gradient(180deg,#3a3024,#241d15);color:var(--text);
+    border:1px solid rgba(217,180,106,.34);border-radius:10px;
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.22),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.4)}
+  #dpad button:active,#acts button:active,#legend button:active,.bspeed button:active{background:linear-gradient(180deg,#4c3f2e,#2c2318)}
+  #dpad button:disabled,#acts button:disabled{opacity:1;cursor:not-allowed;filter:saturate(.85)}
+  #dpad .waitbtn{background:linear-gradient(180deg,#3a3024,#241d15);color:var(--text);font-weight:700;
+                 border:1px solid rgba(217,180,106,.34)}
+  #go{background:linear-gradient(180deg,#2f6b4a,#1f4a33) !important;border-color:rgba(127,201,138,.55) !important;
+      box-shadow:inset 0 1px 0 rgba(200,255,220,.25),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.5) !important;
+      letter-spacing:.12em;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+  #retreat{background:linear-gradient(180deg,#5a4526,#3a2c17) !important;border-color:rgba(217,180,106,.55) !important}
+  #bottom{background:linear-gradient(180deg,#1d1813,#14110d);border-top:1px solid var(--line);
+          box-shadow:0 -3px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(217,180,106,.14)}
+  #go-why{color:var(--dim);letter-spacing:.05em}
+  #mid{background:#18140f;border-top:1px solid var(--line)}
+  #tilebox{background:#1a1511;border-top:1px solid var(--line)}
+  #tilebox-head{color:var(--dim);letter-spacing:.06em}
+  #tilebox-head #tilebox-arrow{color:var(--brass)}
+  .tb-item b{color:var(--brass)}
+  .tb-item em{color:var(--warn)}
+  #queue .slot{background:linear-gradient(180deg,#2a2219,#191410);box-shadow:inset 0 0 0 1px rgba(217,180,106,.16);border-radius:5px}
+  #queue .slot.on{background:linear-gradient(180deg,#6a4f22,#3a2c17);color:#ffe2a0;box-shadow:inset 0 0 0 1px rgba(217,180,106,.55)}
+  #queue .slot.cur{outline:2px solid var(--brass);box-shadow:0 0 8px rgba(217,180,106,.6)}
+  #queue .cnt{color:var(--brass)}
+  #queue .cnt.full{color:var(--warn)}
+  #log{color:#bfb49a;font-size:10px}
+  .warn{color:var(--warn)}.bad{color:var(--bad)}.good{color:var(--good)}
+  /* 对话气泡：皮纸 + 黄铜边 */
+  #talk .ava{background:radial-gradient(circle at 35% 30%,#e0b76a,#8a5a22 60%,#3a2612);
+             border:2px solid var(--brass);color:#2a1c0c;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,200,.5)}
+  #talk .bubble{background:linear-gradient(180deg,rgba(38,31,23,.97),rgba(24,19,14,.97));
+                border:1px solid rgba(217,180,106,.5);box-shadow:0 8px 22px rgba(0,0,0,.6),inset 0 1px 0 rgba(217,180,106,.2)}
+  #talk .bubble::before{background:rgba(30,24,18,.97);border-left:1px solid rgba(217,180,106,.5);border-bottom:1px solid rgba(217,180,106,.5)}
+  #talk .who{color:var(--brass);letter-spacing:.14em;font-size:12px}
+  #talk #talk-text{font-size:17px;line-height:1.8;color:#f3ead6}
+  #talk #talk-next{background:linear-gradient(180deg,#5a4326,#3a2a16);color:#ffe6b0;border:1px solid rgba(217,180,106,.65);
+                   box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 2px 6px rgba(0,0,0,.5);letter-spacing:.08em}
+  #say{background:rgba(20,16,12,.95);border:1px solid rgba(217,180,106,.45);color:#f0d79a;box-shadow:0 4px 14px rgba(0,0,0,.5);border-radius:10px;font-size:13px}
+  #card{background:rgba(24,19,14,.95);border:1px solid var(--line);color:var(--dim);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  #card b{color:var(--brass)}
+  #tuthint,#tutbar-step{background:rgba(20,16,12,.85);border:1px solid var(--line);color:var(--dim)}
+  .talk-hl{outline:2px solid var(--brass);outline-offset:-2px;border-radius:6px}
+  /* 弹层 */
+  .sheet{background:radial-gradient(80% 80% at 50% 20%,rgba(46,36,24,.96),rgba(12,10,8,.98))}
+  .sheet h2{color:var(--brass);letter-spacing:.18em;text-shadow:0 2px 6px rgba(0,0,0,.7);font-weight:700}
+  .sheet p{color:#c9bda4}
+  .sheet button,#rules button{background:linear-gradient(180deg,#3a3024,#241d15);color:var(--text);
+      border:1px solid rgba(217,180,106,.4);border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,230,180,.2),0 2px 6px rgba(0,0,0,.45)}
+  .sheet button:active{background:linear-gradient(180deg,#4c3f2e,#2c2318)}
+  #menu h2{font-size:34px;letter-spacing:.35em;text-indent:.35em}
+  #m-play{background:linear-gradient(180deg,#2f6b4a,#1f4a33);border-color:rgba(127,201,138,.6);letter-spacing:.14em;padding:12px 40px}
+  #m-perks button{background:linear-gradient(180deg,#2f2620,#1f1812);text-align:left;padding:8px 12px}
+  #m-perks button.owned{outline:2px solid var(--brass)}
+  .note{color:var(--dim)}
+  #m-best{color:#b7a888}
+  #battle{background:radial-gradient(80% 80% at 50% 30%,rgba(40,30,20,.97),rgba(8,7,6,.99))}
+  .bside .hpbar{background:#0d0b09;box-shadow:inset 0 1px 2px rgba(0,0,0,.8);border-radius:3px;height:8px}
+  .bside.mine .hpfill{background:linear-gradient(90deg,#3c7a55,#7fc98a)}
+  .bside.foe .hpfill{background:linear-gradient(90deg,#8a2f22,#e0604a)}
+  .bside .nm{color:var(--brass);letter-spacing:.1em}
+  #bmap{background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--dim)}
+  #bmap .hit{color:#f3ead6}.crit{color:var(--warn)}
+  #bresult .rt.win{color:var(--good)} #bresult .rt.lose{color:var(--bad)}
+  /* 规则面板 */
+  #rules{background:linear-gradient(180deg,#241d16,#1a1511);border:1px solid rgba(217,180,106,.4);box-shadow:0 18px 60px rgba(0,0,0,.75)}
+  #rules h2{color:var(--brass);letter-spacing:.2em}
+  .rg-item{background:linear-gradient(180deg,#2c2419,#211a13);border:1px solid rgba(217,180,106,.18);border-radius:10px}
+  .rg-txt b{color:var(--brass);letter-spacing:.06em}
+  .rg-txt span{color:#c4b69c}
+  .rg-pic{background-color:#0e0c0a;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(217,180,106,.25)}
+  #rules .rules{color:#c4b69c}
+  #rules .rules b{color:var(--brass)}
+  .rules-grid{gap:8px}
+  /* 角标、血条小字 */
+  .bside .hpn{color:var(--dim);letter-spacing:.04em}
+  #fx{color:#c7a45a}
+  #fx span{background:rgba(217,180,106,.12);border:1px solid rgba(217,180,106,.35);color:#e8d3a6}
+  #legend{color:var(--dim)}
+  #legend b{filter:saturate(.9)}
+
+
+  /* ── 蒸汽朋克外壳：顶栏 / 脚注 / 底栏（仅视觉） ── */
+  .sp-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;
+    background:
+      repeating-linear-gradient(90deg,#1a140e 0 26px,#221a12 26px 52px),
+      linear-gradient(180deg,#2a2118,#17120d);
+    border-bottom:1px solid rgba(217,180,106,.35);color:#d9b46a;letter-spacing:.14em;font-size:11px;padding:4px 0;
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.15),0 2px 6px rgba(0,0,0,.5)}
+  .sp-bar.sp-top{height:24px}
+  .sp-bar .sp-name{font-size:13px;font-weight:700;text-shadow:0 1px 0 rgba(0,0,0,.7)}
+  .sp-bar .sp-orn{color:rgba(217,180,106,.7);font-size:10px}
+  .sp-bar .sp-en{font-family:Georgia,serif;font-size:9px;letter-spacing:.3em;color:rgba(217,180,106,.75)}
+  .sp-bottom{border-bottom:none;border-top:1px solid rgba(217,180,106,.3);margin-top:0;font-size:9px;
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.12),0 -2px 6px rgba(0,0,0,.45)}
+  #sp-foot{flex:none;background:#14110d;border-top:1px solid rgba(217,180,106,.16);padding:3px 8px;
+    color:#8d7c5e;font-size:10px;letter-spacing:.06em;text-align:center}
+  #sp-foot .sp-foot-in{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+  #sp-foot .sp-dot{color:rgba(217,180,106,.5)}
+  /* 底部说明在窄屏时省略一句 */
+  @media (max-width:640px){ #sp-foot .sp-foot-in span:nth-child(n+5){display:none} .sp-bar .sp-en{display:none} }
+  /* 屏幕太矮时让脚注可隐藏，避免挤压棋盘 */
+  @media (max-height:700px){ #sp-foot{display:none} }
+
+  /* 主菜单徽记与题记 */
+  .sp-crest{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:30px;color:#3a2a12;background:radial-gradient(circle at 35% 30%,#f0d08a,#b8873c 55%,#6b4a1c);
+    box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,240,200,.5),inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 3px #1a1410,0 0 0 4px rgba(217,180,106,.5);
+    margin-bottom:-2px}
+  .sp-tag{margin-top:-6px !important;color:var(--brass) !important;letter-spacing:.3em !important;font-size:12px !important}
+  /* 顶栏传动装饰：每过一拍转一格，纯视觉 */
+  .sp-gear{display:inline-block;font-size:13px;color:#c9a25e;opacity:.85;transform:rotate(calc(var(--tick,0) * 90deg));
+    transition:transform .25s ease-out;text-shadow:0 1px 0 rgba(0,0,0,.6);margin-right:2px;flex:none}
+  @media (max-width:520px){ .sp-gear{display:none} }
+  /* 转齿开口：每个可通行的边画一枚绿色三角，尖朝外；开口随齿拍旋转 */
+  .cell .gear-gap{position:absolute;left:50%;top:50%;width:0;height:0;z-index:3;pointer-events:none;
+    margin:-7px 0 0 -8px;border-left:8px solid transparent;border-right:8px solid transparent;
+    border-top:14px solid #63d28a;filter:drop-shadow(0 0 5px rgba(99,210,138,.95))}
+  .cell .gear-gap.gv-U{transform:translateY(-118%)}
+  .cell .gear-gap.gv-R{transform:translateX(118%) rotate(90deg)}
+  .cell .gear-gap.gv-D{transform:translateY(118%) rotate(180deg)}
+  .cell .gear-gap.gv-L{transform:translateX(-118%) rotate(270deg)}
+  /* 工匠师傅头像：用贴图盖住原来的圆牌，文字「匠」隐藏 */
+  #talk .ava{width:56px;height:56px;border-radius:50%;background:url('art/master.png') center/cover no-repeat,radial-gradient(circle at 35% 30%,#e0b76a,#8a5a22 60%,#3a2612) !important;
+    border:2px solid var(--brass);color:transparent !important;font-size:0 !important;
+    box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,200,.5)}
+  /* ── 师傅气泡放大（图二尺寸）+ 头像 3 倍 + 贴图 ── */
+  #talk{left:5px;right:5px;bottom:6px;align-items:flex-end;gap:10px}
+  #talk .ava{width:150px !important;height:150px !important;flex:none;border-radius:16px;
+    background:url('art/master.png') center top/cover no-repeat,radial-gradient(circle at 35% 30%,#e0b76a,#6b4a22 55%,#2a1c0c) !important;
+    border:2px solid rgba(217,180,106,.75) !important;box-shadow:0 6px 18px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,240,200,.3) !important;
+    color:transparent !important;font-size:0 !important;line-height:0;overflow:hidden}
+  #talk .ava img{width:100%;height:100%;display:block}
+  #talk .bubble{flex:1;min-width:0;background:linear-gradient(180deg,rgba(38,31,23,.97),rgba(24,19,14,.97));
+    border:1px solid rgba(217,180,106,.55);border-radius:16px;padding:14px 18px 12px;
+    box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(217,180,106,.18);backdrop-filter:none}
+  #talk .bubble::before{left:-8px;bottom:26px;width:15px;height:15px}
+  #talk .who{font-size:13px;letter-spacing:.18em;margin-bottom:6px}
+  #talk #talk-text{font-size:22px !important;line-height:1.75;color:#f6eeda;min-height:30px}
+  #talk #talk-next{margin-top:10px;font-size:18px !important;padding:12px 26px !important;min-height:52px;border-radius:12px;
+    background:linear-gradient(180deg,#6a4f26,#3c2c16) !important;color:#ffe9b8 !important;border:1px solid rgba(217,180,106,.7) !important;
+    box-shadow:inset 0 1px 0 rgba(255,230,180,.28),0 3px 8px rgba(0,0,0,.5) !important;letter-spacing:.1em}
+  /* 窄屏：缩小一点，避免盖住棋盘太多 */
+  @media (max-width:520px){
+    #talk .ava{width:104px !important;height:104px !important}
+    #talk #talk-text{font-size:18px !important}
+  }
+  /* 主菜单三个按钮统一尺寸：同宽同高，居中一列 */
+  #menu > button{width:min(78vw,320px);min-height:52px;padding:12px 18px;font-size:16px;letter-spacing:.08em;
+    display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;margin-top:2px}
+  #menu > button + button{margin-top:6px}
+  #menu #m-play{font-size:18px;font-weight:700;letter-spacing:.2em}
+  /* 主菜单：商店独立成弹层，主菜单只留一个「商店」按钮 */
+  #m-shop{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  #m-shop.show{display:flex}
+  #m-shop h2{font-size:24px;letter-spacing:.3em}
+  #m-shop #m-perks{width:min(80vw,340px);margin:0}
+  #m-shop #m-perk-note{margin:0}
+  #m-shop-close{margin-top:8px}
+  /* 点击格子弹出的小气泡：名字 + 功能 */
+  .cell-tip{position:fixed;z-index:90;max-width:230px;background:linear-gradient(180deg,rgba(40,32,24,.98),rgba(26,20,15,.98));
+    border:1px solid rgba(217,180,106,.7);border-radius:12px;padding:9px 12px 10px;color:#e9dcc0;
+    box-shadow:0 10px 26px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,230,180,.18);font-size:12px;line-height:1.6;pointer-events:none}
+  .cell-tip b{display:block;font-size:14px;color:#ffd98a;letter-spacing:.06em;margin-bottom:3px}
+  .cell-tip span{display:block;color:#cfc2a6;font-size:12px}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="hud">
     <div class="row1">
+      <span class="sp-gear" id="sp-clock" aria-hidden="true">⚙</span>
       <div class="stat" id="sta-stat"><span class="k">张力</span><span class="v" id="s-sta">60</span></div>
       <div class="stat"><span class="k">攻击</span><span class="v" id="s-atk">4</span></div>
       <div class="stat"><span class="k">生命</span><span class="v sm" id="s-hp">20</span></div>
@@ -389,19 +628,26 @@
   </div>
 </div>
 <div class="sheet show" id="menu">
+  <div class="sp-crest">⚙</div>
   <h2>巨钟</h2>
-  <p>零件 <b id="m-parts">0</b>　带回来的零件能换下一趟的起手</p>
-  <div id="m-perks">
-    <button data-perk="tension">张力上限 +5（0/3）</button>
-    <button data-perk="rope">刻位上限 +1（0/2）</button>
-    <button data-perk="atk">起手攻击 +1（0/3）</button>
-    <button data-perk="item">开局带一件淬火件（0/1）</button>
+  <p class="sp-tag">机芯尚温 · 弦断如初</p>
+  <p>零件 <b id="m-parts">0</b></p>
+  <div id="m-shop" class="sheet" style="background:rgba(8,7,6,.92);z-index:60">
+    <h2>商店</h2>
+    <div id="m-perks">
+      <button data-perk="tension">张力上限 +5（0/3）</button>
+      <button data-perk="rope">刻位上限 +1（0/2）</button>
+      <button data-perk="atk">起手攻击 +1（0/3）</button>
+      <button data-perk="item">开局带一件淬火件（0/1）</button>
+    </div>
+    <p id="m-perk-note" class="note">点一下买，永久生效，每趟开局自动带上</p>
+    <button id="m-shop-close">返回</button>
   </div>
-  <p id="m-perk-note" class="note">点一下买，永久生效，每趟开局自动带上</p>
   <p id="m-last" class="note"></p>
   <button id="m-tutorial">新手教程</button>
   <button id="m-play">开始游戏</button>
   <button id="m-continue" style="display:none">继续上一趟</button>
+  <button id="m-shop-open">商店</button>
   <div id="m-best"></div>
 </div>
 <div class="sheet" id="door">
@@ -435,6 +681,8 @@
 </div>
 <div class="sheet" id="rules">
   <h2>规则</h2>
+  <div id="rules-grid" class="rules-grid"></div>
+  <p class="rg-note">以上为全部地块与物资：左为图例，名称为游戏内叫法，右侧为该格/该件的效果。标「淬火」的为强化版。</p>
   <div class="rules">
     · 排指令：点击方向键，或按键盘 WASD / 方向键。单轮上限为刻位数，按【松手】一次执行。<br>· 键盘：空格=等，回车=松手，退格=撤销，Esc=清空，R=拧表冠，T=预告，F=战斗速度。<br>
     · <b>张力在松手时结算</b>：每条指令扣 1 点，中途失败不退还。磨屑不额外扣除。<br>· 张力可为负；<b>轮末张力 ≤ 0 即本趟结束</b>。<br>
@@ -1251,55 +1499,9 @@ let S = null;
 let pendingBattles = [];
 let telegraph = false;
 let battleSpeed = 1;
-let devStepMode = false;   // 开发者：逐条执行
 
-function setDevStep(v) { devStepMode = v; }
 
-// ⚠⚠ 开发者：轮次快照，正式封装前连同「撤回」按钮一起删掉 ⚠⚠
-let roundHistory = [];
 
-function snapshot() {
-  return {
-    player: { ...S.player },
-    stamina: S.stamina, staminaMax: S.staminaMax,
-    atk: S.atk, hp: S.hp, crit: S.crit, dodge: S.dodge, rope: S.rope,
-    round: S.round,
-    collapsed: new Map(S.collapsed),
-    taken: new Set(S.taken),
-    monsters: S.monsters.map(m => ({ ...m, pos: { ...m.pos }, path: m.path.map(p => ({ ...p })) })),
-    spawned: new Set(S.spawned),
-    lastNet: { ...S.lastNet },
-    boxAnchor: { ...S.boxAnchor },
-    boxOff: { ...S.boxOff },
-    tools: { ...S.tools }, fx: { ...S.fx },
-    depth: S.depth, stepInRound: S.stepInRound,
-    stickyDir: S.stickyDir, lastDir: S.lastDir, dirHist: (S.dirHist || []).slice(),
-  };
-}
-
-function restoreSnap(s) {
-  S.player = { ...s.player };
-  S.stamina = s.stamina; S.staminaMax = s.staminaMax;
-  S.atk = s.atk; S.hp = s.hp; S.crit = s.crit; S.dodge = s.dodge; S.rope = s.rope;
-  S.round = s.round;
-  S.collapsed = new Map(s.collapsed);
-  S.taken = new Set(s.taken);
-  S.monsters = s.monsters.map(m => ({ ...m, pos: { ...m.pos }, path: m.path.map(p => ({ ...p })) }));
-  S.spawned = new Set(s.spawned);
-  S.lastNet = { ...s.lastNet };
-  S.boxAnchor = { ...s.boxAnchor };
-  S.boxOff = { ...s.boxOff };
-  S.tools = { ...s.tools }; S.fx = { ...s.fx };
-  S.depth = s.depth; S.stepInRound = s.stepInRound;
-  S.stickyDir = s.stickyDir; S.lastDir = s.lastDir; S.dirHist = (s.dirHist || []).slice();
-  S.queue = []; S.busy = false; S.over = false; S.phase = 'plan';
-  pendingBattles = [];
-  document.getElementById('over').classList.remove('show');
-  document.getElementById('battle').classList.remove('show');
-  setBusy(false);
-  render();
-  checkExtract();
-}
 
 function newRun(seed) {
   roomCache = new Map();
@@ -1345,7 +1547,6 @@ function newRun(seed) {
   };
   pendingBattles = [];
   updateBox();
-  roundHistory = [];
 }
 
 const OFF_NEAR = Math.round((CFG.boxSize - 1) * 0.3);
@@ -2043,6 +2244,7 @@ let talkDone = null;
 const TUT_SEED = 20261207;
 const MOON_NORMAL = CFG.moonEvery;
 
+// ═════════ 九幕教程（v1.0 §12）：手工 ASCII 地图，零随机 ═════════
 const TUT_STAGES = [
   // ① 移动：刻位 + 松手
   {
@@ -2127,18 +2329,103 @@ const TUT_STAGES = [
     lose: '切记张力万万不可归零',
   }
 ];
-
 const TUT_STORY = [];
 
 
+let coachHlEl = null;
+function coachSay(text, at) {
+  if (!document.body || typeof document.body.appendChild !== 'function') return false;
+  let cc = document.getElementById('coachcard');
+  if (!cc) {
+    cc = document.createElement('div'); cc.id = 'coachcard';
+    cc.innerHTML = '<div class="cc-k">提示</div><div class="cc-t"></div><div class="cc-b"><button id="cc-think">我再想想</button><button id="cc-help">师傅帮帮我</button></div>';
+    document.body.appendChild(cc);
+  }
+  const t = cc.querySelector('.cc-t');
+  if (t) t.textContent = text;
+  cc.classList.add('show');
+  // 挖洞高亮：把上一个目标撤掉，给新目标加 .coach-target（其余区域被压暗）
+  if (coachHlEl && coachHlEl.classList) coachHlEl.classList.remove('coach-target');
+  coachHlEl = null;
+  if (at && typeof talkTarget === 'function') { const tg = talkTarget(at); if (tg && tg.classList) { coachHlEl = tg; tg.classList.add('coach-target'); } }
+  // 卡片贴着目标元素摆：优先在目标下方，放不下就翻到上方；拿不到尺寸就回到底部抽屉
+  if (coachHlEl && typeof coachHlEl.getBoundingClientRect === 'function') {
+    const r = coachHlEl.getBoundingClientRect();
+    if (r && (r.width || r.height)) {
+      const vw = (typeof window !== 'undefined' && window.innerWidth) || 960;
+      const vh = (typeof window !== 'undefined' && window.innerHeight) || 640;
+      const cw = Math.min(560, vw * 0.92);
+      const ch = cc.offsetHeight || 120;
+      const left = Math.min(Math.max(8, r.left + r.width / 2 - cw / 2), Math.max(8, vw - cw - 8));
+      let top = r.bottom + 12;
+      if (top + ch > vh - 8) top = Math.max(8, r.top - ch - 12);
+      cc.style.left = left + 'px'; cc.style.top = top + 'px'; cc.style.bottom = 'auto'; cc.style.transform = 'none';
+    }
+  } else { cc.style.left = '50%'; cc.style.top = 'auto'; cc.style.bottom = '16vh'; cc.style.transform = 'translateX(-50%)'; }
+  // 卡片开着 = 先停一下：锁住输入，点「知道了」才交还操作权
+  if (typeof S !== 'undefined' && S) { S.busy = true; if (typeof setBusy === 'function') setBusy(true); }
+  const closeCoach = () => {
+    cc.classList.remove('show');
+    if (coachHlEl && coachHlEl.classList) coachHlEl.classList.remove('coach-target');
+    coachHlEl = null;
+    if (typeof pointTalkAt === 'function') pointTalkAt(null);
+    if (typeof S !== 'undefined' && S && !S.over && talkQueue.length === 0) { S.busy = false; if (typeof setBusy === 'function') setBusy(false); if (typeof updateHud === 'function') updateHud(); if (typeof render === 'function') render(); }
+  };
+  const th = document.getElementById('cc-think');
+  if (th) th.onclick = () => { closeCoach(); };
+  const hp = document.getElementById('cc-help');
+  if (hp) hp.onclick = () => { closeCoach(); masterHelp(); };
+  pointTalkAt(at || null);
+  return true;
+}
+
+// 师傅帮帮我：直接给本幕的过关走法，师傅用气泡说「试试吧」
+// 每幕给一串「整段」命令（不按轮切），按当前刻位上限自动分段，自动忽略等待类动作。
+const MASTER_SOL = {
+  0: 'RRRRDDDD',
+  1: 'RWWRWRR',
+  2: 'RRRR',
+  3: 'RRRRDD',
+};
+function masterHelp() {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  const st = TUT_STAGES[tutStage];
+  const sol = MASTER_SOL[st.id !== undefined ? st.id : tutStage];
+  if (!sol) return;
+  const src = tutStage;                 // 记下本幕，防止切幕后继续跑
+  const needCrown = !!st.extractAtGoal;
+  const per = Math.max(1, S.rope || 10);
+  const chunks = [];
+  for (let i = 0; i < sol.length; i += per) chunks.push(sol.slice(i, i + per).split(''));
+  let k = 0;
+  const step = () => {
+    if (gameMode !== 'tutorial' || tutStage !== src) return;   // 已过关或切幕
+    if (k >= chunks.length) {
+      if (needCrown) { try { tutWin(); } catch (e) {} }
+      return;
+    }
+    S.queue = chunks[k++].slice();
+    S.busy = false; if (typeof setBusy === 'function') setBusy(false);
+    if (typeof updateHud === 'function') updateHud();
+    Promise.resolve(execute()).then(() => {
+      setTimeout(step, 80);
+    });
+  };
+  talk([{ t: '试试吧。', at: '#grid' }], () => { step(); }, '下一步');
+}
+
 function say(text, at) {
+  if (gameMode === 'tutorial' && coachSay(text, at)) return;
   const el = document.getElementById('say');
   if (!el) return;
   el.textContent = text;
   el.classList.add('show');
+  // v3.0 事件卡（轻量版）：教程里的提示停得更久、带「提示」标记，让玩家读完
+  const coach = gameMode === 'tutorial';
+  el.classList.toggle('coach', coach);
   pointTalkAt(at || null);
   clearTimeout(say._t);
-  say._t = setTimeout(() => { el.classList.remove('show'); pointTalkAt(null); }, 3600);
+  say._t = setTimeout(() => { el.classList.remove('show'); el.classList.remove('coach'); pointTalkAt(null); }, coach ? 9000 : 3600);
 }
 
 function card(sym, title, detail) {
@@ -2229,12 +2516,12 @@ const TUT_EFFECT = {
   atk:     ['攻', '硬齿', '攻击 +1（淬火件 +2）。齿硬了，咬得住。'],
   hp:      ['韧', '缓冲簧', '生命 +6（淬火件 +12）。撞击先由簧吃掉。'],
   crit:    ['锐', '锋口', '暴击 +6%（淬火件 +12%）。尖口容易崩断对方的齿。'],
-  dodge:   ['迅', '润滑油', '闪避 +6%（淬火件 +12%）。打了油，咬不着。'],
-  stamina: ['体', '上弦器', '回张力 55%，保底 10（淬火件回满）。现场补一段弦。'],
-  cap:     ['囊', '备用发条', '张力上限 +8 并回 8（淬火件 +14 回 14）。多盘一根。'],
-  freeze:  ['定', '棘爪', '定身 ×1（淬火件 ×2）：怪物停 3 齿拍。棘爪一卡，轮就不转。'],
-  cloak:   ['隐', '消音毡', '隐身 ×1（淬火件 ×2）：5 齿拍不被追踪。垫了毡，齿轮不响。'],
-  bait:    ['饵', '反向齿', '诱饵 ×1（淬火件 ×2）：怪物反向走 4 齿拍。反齿一咬，怪物往回走。'],
+  dodge:   ['迅', '润滑油', '踩上油面不打滑，当普通钢面走。'],
+  stamina: ['体', '上弦器', '张力 +18（淬火件 +30）。现场补一段弦。'],
+  cap:     ['囊', '备用发条', '张力上限 +15 并回 15（淬火件 +30 / +30）。多盘一根。'],
+  freeze:  ['定', '棘爪', '毛刺与空齿对你无效。棘爪一卡，轮就不转。'],
+  cloak:   ['隐', '消音毡', '巡游机的感知从 4 格降到 2 格。垫了毡，齿轮不响。'],
+  bait:    ['饵', '反向齿', '免疫摆轮风与风口。反齿一咬，风就推不动。'],
 };
 
 const TUT_TERRAIN = {
@@ -2245,6 +2532,18 @@ const TUT_TERRAIN = {
   echo:  ['回', '回摆', '暗紫螺旋。发条回弹，把最近两个刻位又放一遍。踩上重复最近两条指令。'],
   sticky:['刺', '毛刺', '土黄毛边。毛刺挂住爪，第一次只压弯。两条同向指令才脱得开。'],
 };
+
+// v3.0 门控：仅幕1 的前两条指令只放行「右」；其余方向提示「这一幕先不用它」
+const TUT_GATE_NAME = { R: 'RIGHT', L: 'LEFT', U: 'UP', D: 'DOWN', W: 'WAIT' };
+function tutGateBlock(cmd) {
+  if (gameMode !== 'tutorial' || tutStage < 0) return false;
+  const st = TUT_STAGES[tutStage];
+  if (!st.gate || !st.gate.gateOnce) return false;
+  if (S.queue.length >= 2) return false;
+  if ((st.gate.allow || []).includes(TUT_GATE_NAME[cmd])) return false;
+  say('这一幕先不用它', '#dpad');
+  return true;
+}
 
 function setMode(m) { gameMode = m; }
 function setTutStage(i) { tutStage = i; }   // 测试用：不定场景、不说话
@@ -2311,7 +2610,11 @@ function beginStage(i) {
   tutLowWarned = false;
   const st = TUT_STAGES[i];
   CFG.moonEvery = st.moonEvery || MOON_NORMAL;
+  CFG.guardDepth = st.guardDepth || 60;   // 幕13 教程阈值 4，其余 60
   newRun(TUT_SEED + i * 17);
+  if (st.queueMax) S.rope = st.queueMax;
+  CFG.boxSize = st.big ? st.boxSize : 9;   // 毕业局用 13×13 整盘可见；其余 9×9
+  if (typeof ensureBoardSize === 'function') ensureBoardSize(CFG.boxSize);
   if (st.stamina) { S.staminaMax = st.stamina; S.stamina = st.stamina; }
   if (st.hp) S.hp = st.hp;
   if (document.body && document.body.classList) document.body.classList.toggle('no-tension', !!st.noTension);
@@ -2322,7 +2625,8 @@ function beginStage(i) {
     S.player = { x: st.start.x, y: st.start.y };
     S.collapsed.clear();
     S.collapsed.set(key(S.player), S.round);
-    S.depth = depthOf(S.player.x, S.player.y);
+    S.ox = st.start.x; S.oy = st.start.y;   // v3.0：教程里深度原点是出生点 @
+    S.depth = depthOf(S.player.x, S.player.y); S.maxDepth = 0;
   }
   if (st.monster) {
     const m = st.monster;
@@ -2331,20 +2635,40 @@ function beginStage(i) {
       id: 'tut0', kind: chase ? 'chase' : 'patrol',
       pos: { x: m.x, y: m.y },
       path: chase ? [{ x: m.x, y: m.y }]
-        : [{ x: m.x, y: m.y }, { x: m.x, y: m.y + 1 }, { x: m.x, y: m.y + 2 },
-           { x: m.x, y: m.y + 1 }],
+        : (m.path && m.path.length ? m.path : [{ x: m.x, y: m.y }, { x: m.x, y: m.y + 1 }, { x: m.x, y: m.y + 2 },
+           { x: m.x, y: m.y + 1 }]),
       idx: 0, base: 1, chaseLeft: 0,
       fixed: m.stats || null,
     });
   }
 
+  for (let mi = 0; mi < (st.extraMonsters || []).length; mi++) {
+    const m = st.extraMonsters[mi];
+    const chase = m.kind === 'chase';
+    S.monsters.push({
+      id: 'tut' + (mi + 1), kind: chase ? 'chase' : 'patrol',
+      pos: { x: m.x, y: m.y },
+      path: chase ? [{ x: m.x, y: m.y }] : (m.path && m.path.length ? m.path : [{ x: m.x, y: m.y }]),
+      idx: 0, base: 1, chaseLeft: 0, fixed: m.stats || null,
+    });
+  }
+
   // 教程里棋盘中心固定：13×13 视野对准 (0,0)，9×9 机房整个落在框里
   S.boxAnchor = { x: 0, y: 0 };
-  S.boxOff = { x: OFF_MID, y: OFF_MID };
+  const mid = Math.floor((CFG.boxSize - 1) / 2);
+  S.boxOff = { x: mid, y: mid };
   render();
   document.getElementById('tuthint').classList.add('show');
   log(st.name, 'warn');
-  const give = () => { S.busy = false; setBusy(false); render(); };
+  const give = () => {
+    S.busy = false; setBusy(false); render();
+    // v3.0 兜底：发呆 12 秒给一句轻提示（每幕只发一次，不打断操作）
+    if (tutIdleTimer) clearTimeout(tutIdleTimer);
+    tutIdleTimer = setTimeout(() => {
+      if (gameMode === 'tutorial' && tutStage === i && S && !S.busy && !S.over && !S.queue.length) coachSay('需要提示吗？', '#grid');
+    }, 12000);
+    if (tutIdleTimer && tutIdleTimer.unref) tutIdleTimer.unref();
+  };
   const playDemo = () => {
     const fn = st.demo === 'hand' ? 'showHandDemo' : 'showDoorDemo';
     try {
@@ -2366,6 +2690,7 @@ function beginStage(i) {
     return;
   }
 
+  tutCheckRender();
   talk(st.intro || [], () => {
     if (st.demo) { if (playDemo()) return; }
     give();
@@ -2373,7 +2698,45 @@ function beginStage(i) {
 }
 
 // 事件触发的八音盒：玩家撞上/踩到/按下才说，一句只说一次
+let tutIdleTimer = null;
 const tutSaid = {};
+const tutChecked = {};
+let tutCheckEl = null;
+function tutCheckRender() {
+  const st = TUT_STAGES[tutStage];
+  if (!st || !st.checklist) { if (tutCheckEl) tutCheckEl.style.display = 'none'; return; }
+  if (!tutCheckEl) {
+    if (!document.body || typeof document.body.appendChild !== 'function') return;
+    tutCheckEl = document.createElement('div');
+    tutCheckEl.id = 'tutcheck';
+    tutCheckEl.style.cssText = 'position:fixed;left:12px;top:70px;z-index:30;background:rgba(16,20,26,.88);border:1px solid rgba(255,214,90,.45);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.7;color:#e8e2d0;pointer-events:none';
+    document.body.appendChild(tutCheckEl);
+  }
+  tutCheckEl.style.display = 'block';
+  tutCheckEl.innerHTML = '<b style="color:#ffd65a">目标清单</b><br>' + st.checklist.map(it => (tutChecked[tutStage + ':' + it.id] ? '☑ ' : '☐ ') + it.t).join('<br>');
+}
+function tutCheckEvent(name) {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  const st = TUT_STAGES[tutStage];
+  if (!st) return;
+  const map = {
+    chime: { 5: 'c1' }, chime2: { 5: 'c2' }, emptyIn: { 8: 'c1' }, emptyOut: { 8: 'c2' }, emptyTick: { 8: 'c3' },
+    deepNew: { 12: 'c1' }, deepBack: { 12: 'c2' }, patrolMove: { 9: 'c1' }, chaseSeen: { 9: 'c2' },
+  };
+  const id = map[name] && map[name][st.id];
+  if (id) tutCheckTick(id);
+}
+function tutCheckTick(id) {
+  if (gameMode !== 'tutorial' || tutStage < 0) return;
+  const st = TUT_STAGES[tutStage];
+  if (!st || !st.checklist || !st.checklist.some(it => it.id === id)) return;
+  const k = tutStage + ':' + id;
+  if (tutChecked[k]) return;
+  tutChecked[k] = true;
+  tutCheckRender();
+  // 幕1：清单全勾 → 弹一句「松手前不花张力」
+  if (st.gate && !tutSaid['free:' + tutStage] && st.checklist.every(it => tutChecked[tutStage + ':' + it.id])) { tutSaid['free:' + tutStage] = true; say('队列随便改，松手前不花张力。', '#queue'); }
+}
 let tutLowWarned = false;
 function tutSay(k) {
   if (gameMode !== 'tutorial' || tutStage < 0) return;
@@ -2393,12 +2756,16 @@ function tutAfterMove() {
   const st = TUT_STAGES[tutStage];
   if (S.stamina <= 0) return;
   if (st.extractAtGoal) return;   // 表冠得自己拧，站上去不算完
-  if (S.player.x === st.goal.x && S.player.y === st.goal.y) tutWin();
+  if (S.player.x === st.goal.x && S.player.y === st.goal.y) { tutCheckTick('c6'); tutWin(); }
 }
 
 function tutWin() {
   const st = TUT_STAGES[tutStage];
+  if (st.checklist && st.checklist.length) tutCheckTick(st.checklist[st.checklist.length - 1].id);
   const lines = [st.win, ...(st.afterWin || [])].filter(t => typeof t === 'string' && t.trim());
+  // v3.0 结算补充：幕7 对照两条路；幕10 三类分组计数
+  if (st.id === 7) lines.push('上路：3条指令，走4格，4齿拍', '下路：5条指令，走3格，5齿拍');
+  if (st.id === 10) { const c = S.catPicks || { fight: 0, supply: 0, immune: 0 }; lines.push('三类：战斗 ' + c.fight + ' / 续航 ' + c.supply + ' / 免地形 ' + c.immune + '。'); }
   const go = () => {
     if (tutStage >= TUT_STAGES.length - 1) finishTutorial();
     else beginStage(tutStage + 1);
@@ -2407,12 +2774,34 @@ function tutWin() {
   talk(lines, go, st.btnLabel);
 }
 
-function tutFail() {
+function tutFail(reason) {
   if (gameMode !== 'tutorial' || tutStage < 0) return;
   if (talkQueue.length) return;
   tutTries++;
   const st = TUT_STAGES[tutStage];
+  // v3.0：撞墙 / 闸门 / 齿隙 只是本轮作废，不重开本幕。幕3 的齿隙被挡例外——软重置回起点做 A/B 对照
+  if (reason && reason !== 'tension') {
+    if (st.id === 3 && reason === 'gear') beginStage(tutStage);
+    return;
+  }
   if (st.noTension) return;      // 无张力幕：撞了就撞了，本轮作废但不重开
+  // 幕 14：故意断弦 → 演示「只在两轮之间存档」（纯 UI 演示，不真写盘）
+  if (st.id === 14) {
+    if (tutSaid['t14done']) { beginStage(tutStage); return; }
+    tutSaid['t14done'] = true;
+    S.over = true; setBusy(true);
+    talk([
+      { t: '这就是断弦。物资全失。', at: '#grid' },
+      { t: '假装你现在关掉了游戏。', at: '#grid' },
+      { t: '只在两轮之间存档。', at: '#grid' },
+    ], () => { S.over = false; tutWin(); }, '下一步');
+    return;
+  }
+  // 同幕失败 2 次：给参考排法，按钮「填入队列」（只填，不自动松手）
+  if (st.hint && tutTries >= 2) {
+    talk([{ t: st.hint.t, at: '#queue' }], () => { S.queue = st.hint.fill.slice(); S.busy = false; setBusy(false); updateHud(); render(); }, '填入队列');
+    return;
+  }
   const lines = [st.lose].filter(x => typeof x === 'string' && x.trim());
   if (!lines.length) { beginStage(tutStage); return; }   // 没写失败台词就直接重来
   talk(lines, () => beginStage(tutStage), st.btnLabel);
@@ -2421,6 +2810,9 @@ function tutFail() {
 function finishTutorial() {
   gameMode = 'normal';
   CFG.moonEvery = MOON_NORMAL;
+  CFG.guardDepth = 60;
+  CFG.boxSize = 9;
+  if (typeof ensureBoardSize === 'function') ensureBoardSize(9);
   startRun('normal');
   document.getElementById('tutdone').classList.add('show');
 }
@@ -2441,8 +2833,8 @@ function tutCell(x, y) {
   if (t) {
     if (t.t === 'gear') return P({ terrain: 'gear' });
     if (t.t === 'tide') {
-      // 每两轮开合一次（不是每轮）
-      const sealed = Math.floor((S.round - 1) / 2) % 2 === 1;
+      const per = t.period || 2, off = t.offset || 0;
+      const sealed = Math.floor((S.round - 1 + off) / per) % 2 === 1;
       return P({ terrain: 'tide', tideSealed: sealed, obstacle: sealed });
     }
     if (t.t === 'sand') return P({ terrain: 'sand', biome: 'sand' });
@@ -2511,9 +2903,10 @@ function cellAt(x, y) {
     else if (terrain === 'plain' && h2(x, y, S.seed + 47) < 0.030) terrain = 'tide';
     else if (terrain === 'plain' && h2(x, y, S.seed + 77) < 0.030) terrain = 'echo';
     else if (terrain === 'plain' && h2(x, y, S.seed + 79) < 0.028) terrain = 'sticky';
+    else if (terrain === 'plain' && h2(x, y, S.seed + 81) < 0.022) terrain = 'empty';   // v1.0 空齿独立地块
   }
   const depth = depthOf(x, y);
-  const special = terrain === 'tide' || terrain === 'gear';
+  const special = terrain === 'tide' || terrain === 'gear' || terrain === 'empty';
   let extract = false;
   if (terrain !== 'obstacle' && !special && depth >= 4) {
     const dens = depth < 40 ? CFG.extractShallow : CFG.extractDeep;
@@ -2550,6 +2943,8 @@ const skelEl = document.getElementById('skel');
 const cells = [];
 const cells2 = [];
 
+function mk(cls, id, html) { const d = document.createElement('div'); d.className = cls; if (id) d.id = id; if (html !== undefined) d.innerHTML = html; return d; }
+
 function initLayer(el, arr, cls) {
   el.style.setProperty('--n', CFG.boxSize);
   for (let i = 0; i < CFG.boxSize * CFG.boxSize; i++) {
@@ -2580,12 +2975,176 @@ function ensureBoardSize(n) {
   }
 }
 
+// 蒸汽朋克贴图：放在 demo/art/(可选)。有就上，缺了退回纯色块
+const ART = {};
+const ART_SRC = { plain: 'art/tile_plain.png', gear: 'art/tile_gear.png', crown: 'art/tile_crown.png', empty: 'art/tile_empty.png', oil: 'art/tile_oil.png', sand: 'art/tile_sand.png', wind: 'art/tile_wind.png', echo: 'art/tile_echo.png', sticky: 'art/tile_sticky.png', tide: 'art/tile_tide.png', wall: 'art/tile_wall.png', player: 'art/sprite_player.png', chase: 'art/sprite_chase.png', patrol: 'art/sprite_patrol.png', guard: 'art/sprite_guard.png', item_atk: 'art/item_atk.png', item_hp: 'art/item_hp.png', item_crit: 'art/item_crit.png', item_dodge: 'art/item_dodge.png', item_stamina: 'art/item_stamina.png', item_cap: 'art/item_cap.png', item_freeze: 'art/item_freeze.png', item_cloak: 'art/item_cloak.png', item_bait: 'art/item_bait.png' };
+// 地形 → 贴图
+const TERRAIN_ART = { plain: 'plain', ice: 'oil', sand: 'sand', wind: 'wind', echo: 'echo', sticky: 'sticky', tide: 'tide', obstacle: 'wall', gear: 'gear' };
+if (typeof Image === 'function') {
+  for (const k in ART_SRC) { const im = new Image(); im.onload = () => { ART[k] = im; if (typeof render === 'function') render(); }; im.src = ART_SRC[k]; }
+}
+
+// 游丝贴图作为独立叠加层放进格子，透明底，只盖住螺旋线本身，不遮挡地砖
+// ═════════════ 规则页：地块 / 物资 图例表 ═════════════
+// 与棋盘使用同一套贴图，名称与 game 内叫法一致
+const RULE_TILES = [
+  ['tile_plain',  '钢面', '抛光钢板。普通地面，走一格花 1 点张力，世界走一拍。'],
+  ['tile_sand',   '磨屑', '齿根积灰。踩上多让世界走 1 拍，不额外扣张力。'],
+  ['tile_oil',    '油面', '深蓝油光。踩上沿进入方向滑到走不动为止，不花张力、不推时钟。'],
+  ['tile_wind',   '风口', '出风格栅，缺口朝向即风向。踩上被吹 1 格，不推时钟，吹不动就停。'],
+  ['tile_gear',   '转齿', '会转向的齿轮。每齿拍转 90°，齿隙朝你才能进，也才能出。'],
+  ['tile_tide',   '定时闸', '格栅。每 2~3 轮开合一次，按轮算，一轮之内不变；关着时等同墙。'],
+  ['tile_echo',   '回摆', '双环回弹。踩上把最近两条刻位照原样再走一遍，不花张力。'],
+  ['tile_sticky', '毛刺', '一圈倒刺。想出来要连着给两条同方向刻位，第一条只把刺压弯。'],
+  ['tile_empty',  '空齿', '压凹的齿位。离开时塌陷，3 轮后复原，右下角数字为剩余轮数。'],
+  ['tile_wall',   '墙',   '机壳与隔板，不可通行。'],
+  ['tile_crown',  '表冠', '唯一出入口。站上去按【拧表冠】才算走；深层表冠有守卫。'],
+  ['',            '齿轮箱', '四面墙 + 2~4 道转齿的小房间，内有淬火件。'],
+];
+const RULE_ITEMS = [
+  ['item_atk',     '硬齿',     '攻击 +1（淬火 +2）。'],
+  ['item_hp',      '缓冲簧',   '生命 +6（淬火 +12）。'],
+  ['item_crit',    '锋口',     '暴击 +6%（淬火 +12%）。'],
+  ['item_dodge',   '润滑油',   '踩上油面不打滑，当普通钢面走。'],
+  ['item_stamina', '上弦器',   '张力 +18（淬火 +30）。'],
+  ['item_cap',     '备用发条', '张力上限 +15 并回 15（淬火 +30 / +30）。'],
+  ['item_freeze',  '棘爪',     '毛刺与空齿对你无效。'],
+  ['item_cloak',   '消音毡',   '巡游机感知距离 4 格 → 2 格。'],
+  ['item_bait',    '反向齿',   '免疫摆轮风与风口。'],
+];
+
+// ═════════════ 点格子看说明 ═════════════
+// 把 RULE_TILES / RULE_ITEMS 转成「地形/物资 → {名, 说明}」查表
+const CELL_NAME = {}, CELL_DESC = {};
+(function () {
+  for (const [art, name, desc] of RULE_TILES) {
+    if (!art) continue;
+    const key = art.replace(/^tile_/, '');
+    CELL_NAME[key] = name; CELL_DESC[key] = desc;
+  }
+  for (const [art, name, desc] of RULE_ITEMS) {
+    const key = art.replace(/^item_/, '');
+    CELL_NAME['item_' + key] = name; CELL_DESC['item_' + key] = desc;
+  }
+})();
+
+// 给定世界坐标，给出这个格子上「现在」是什么、能干什么
+function cellInfoOf(x, y) {
+  if (typeof S === 'undefined' || !S) return null;
+  const p = { x, y };
+  const cell = cellAt(x, y);
+  const isCollapsed = S.collapsed.has(key(p));
+  const mon = monsterAt(p);
+  // 玩家
+  if (S.player.x === x && S.player.y === y) {
+    return { name: '游丝', desc: '你。每刻一位走一步。', art: 'sprite_player' };
+  }
+  // 怪
+  if (mon) {
+    const kind = mon.kind === 'chase' ? 'chase' : 'patrol';
+    return {
+      name: kind === 'chase' ? '巡游机' : '大摆锤',
+      desc: kind === 'chase' ? '看见你就追——4 格内朝你走，6 拍后放弃。' : '沿固定路线来回摆，路线是死的。',
+      art: kind === 'chase' ? 'sprite_chase' : 'sprite_patrol',
+    };
+  }
+  // 表冠（在空齿判断前，因为表冠没塌）
+  if (cell.extract) {
+    const guarded = S.depth >= CFG.guardDepth;
+    return { name: '表冠', desc: guarded ? '深层表冠，擒纵叉守卫把守，打赢才能拧开。' : '浅层表冠，站上去按【拧表冠】离开。', art: 'tile_crown' };
+  }
+  // 塌陷的空齿
+  if (isCollapsed) {
+    return { name: '空齿', desc: '塌陷中，不能进入。' + (S.collapsed.get(key(p)) ? ' 还剩 ' + S.collapsed.get(key(p)) + ' 轮复原。' : ''), art: 'tile_empty' };
+  }
+  // 物资
+  if (cell.item && !S.taken.has(key(p))) {
+    const nm = CELL_NAME['item_' + cell.item.kind] || ITEM_INFO[cell.item.kind].sym;
+    const d = CELL_DESC['item_' + cell.item.kind] || '';
+    return { name: nm + (cell.item.rich ? '（淬火）' : ''), desc: d, art: 'item_' + cell.item.kind };
+  }
+  // 地形
+  const key2 = cell.terrain;
+  const name = CELL_NAME[key2] || '';
+  if (!name) return null;
+  let desc = CELL_DESC[key2] || '';
+  if (key2 === 'wind' && cell.windDir) desc = '风向 ' + ARROW[cell.windDir] + '。' + desc;
+  if (key2 === 'tide') desc = (cell.tideSealed ? '现在封着。' : '现在开着。') + desc;
+  return { name, desc, art: 'tile_' + key2 };
+}
+
+// 点格子弹出的小气泡（纯提示，不阻塞操作）
+function showCellTip(x, y, anchorEl) {
+  document.querySelectorAll('.cell-tip').forEach(e => e.remove());
+  const info = cellInfoOf(x, y);
+  if (!info || !anchorEl) return;
+  const tip = document.createElement('div');
+  tip.className = 'cell-tip';
+  tip.innerHTML = '<b>' + info.name + '</b><span>' + info.desc + '</span>';
+  // 图标：优先用贴图
+  const art = info.art && ART[info.art.replace(/^sprite_/, '')] || null;
+  tip.style.position = 'fixed';
+  const r = anchorEl.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - 90, (window.innerWidth || 960) - 190)) + 'px';
+  tip.style.top = (r.top > 120 ? r.top - 8 : r.bottom + 8) + 'px';
+  tip.style.transform = r.top > 120 ? 'translateY(-100%)' : 'none';
+  document.body.appendChild(tip);
+  clearTimeout(showCellTip._t);
+  showCellTip._t = setTimeout(() => { tip.remove(); }, 3500);
+  // 点击别处关闭
+  const close = () => { tip.remove(); document.removeEventListener('pointerdown', close, true); };
+  setTimeout(() => document.addEventListener('pointerdown', close, true), 0);
+}
+document.addEventListener('click', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('.cell') : null;
+  if (!el) return;
+  if (typeof gameMode !== 'undefined' && gameMode === 'menu') return;
+  // 通过 DOM 索引反推世界坐标
+  const idx = cells.indexOf(el);
+  if (idx < 0) return;
+  const n = CFG.boxSize, o = boxOrigin();
+  showCellTip(o.x + (idx % n), o.y + Math.floor(idx / n), el);
+});
+
+// 图例贴图路径：'tile_plain' → 'art/tile_plain.png'
+function ruleArt(art) { return art ? 'art/' + art + '.png' : ''; }
+function ruleRow(art, name, desc) {
+  const a2 = ruleArt(art);
+  const pic = a2 ? ` style="background-image:url('${a2}')"` : '';
+  return '<div class="rg-item"><i class="rg-pic"' + pic + '></i><div class="rg-txt"><b>' + name + '</b><span>' + desc + '</span></div></div>';
+}
+function buildRulesGrid() {
+  const host = document.getElementById('rules-grid');
+  if (!host) return;
+  if (host.dataset.built) return;
+  let html = '';
+  for (const [art, name, desc] of RULE_TILES) html += ruleRow(art, name, desc);
+  for (const [art, name, desc] of RULE_ITEMS) html += ruleRow(art, name, desc);
+  // 特殊标记：淬火件 / 守卫
+  html += '<div class="rg-item"><i class="rg-pic" style="box-shadow:inset 0 0 0 2px #ffd878"></i><div class="rg-txt"><b>淬火件</b><span>带金边的强化版物资，效果比基础版更强；齿轮箱里必有一件。</span></div></div>';
+  html += '<div class="rg-item"><i class="rg-pic" style="box-shadow:inset 0 0 0 2px #ff6b6b"></i><div class="rg-txt"><b>擒纵叉守卫</b><span>深度 60 的表冠由它把守，打赢才能走。</span></div></div>';
+  host.innerHTML = html;
+  host.dataset.built = '1';
+}
+
+function setPlayerArt(cellEl, img) {
+  let ov = cellEl.firstElementChild;
+  if (!ov || !ov.classList || !ov.classList.contains('p-art')) {
+    ov = document.createElement('i');
+    ov.className = 'p-art';
+    cellEl.appendChild(ov);
+  }
+  ov.style.backgroundImage = "url('" + img.src + "')";
+}
+
 let FP = null;          // 足迹回放：Map<key,{n,bad}>，非空时 paint 会把编号画到格子上
 let fpTimer = null;
 
 function render() {
   paint(cells, boxOrigin());
   updateHud();
+  const ck = document.getElementById('sp-clock');
+  if (ck && S && ck.style && ck.style.setProperty) ck.style.setProperty('--tick', (S.stepInRound || 0) % 4);
 }
 
 
@@ -2631,29 +3190,44 @@ function paint(arr, o) {
       // 重绘会覆盖 className，正在高亮的那格要保留标记
       el.className = cls + (talkHlEl && el === talkHlEl ? ' talk-hl' : '');
       el.textContent = '';
+      for (const old of Array.from(el.children || [])) if (old.classList && (old.classList.contains('p-art') || old.classList.contains('gear-arrow') || old.classList.contains('gear-gap'))) el.removeChild(old);
       el.style.color = '';
       el.style.boxShadow = '';
+      // 贴图底：普通格用 plain 贴图，油面/空齿用对应贴图
+      let bgKey = cell.terrain === 'ice' ? 'oil' : isCollapsed ? 'empty' : (TERRAIN_ART[cell.terrain] || null);
+      if (bgKey === null && (cell.terrain === 'plain')) bgKey = 'plain';
+      const bgArt = bgKey ? ART[bgKey] : null;
+      el.style.backgroundImage = bgArt ? `url('${bgArt.src}')` : '';
+      el.style.backgroundSize = 'cover';
+      el.style.transform = '';
       if (cell.terrain === 'gear') {
         const mask = gearMask(x, y, S.stepInRound);
-        const o2 = v => (mask & v) !== 0;
-        el.style.boxShadow = [
-          o2(1) ? 'inset 0 4px 0 0 #63d28a' : 'inset 0 8px 0 0 #06080b',
-          o2(2) ? 'inset -4px 0 0 0 #63d28a' : 'inset -8px 0 0 0 #06080b',
-          o2(4) ? 'inset 0 -4px 0 0 #63d28a' : 'inset 0 -8px 0 0 #06080b',
-          o2(8) ? 'inset 4px 0 0 0 #63d28a' : 'inset 8px 0 0 0 #06080b',
-        ].join(',');
+        // 每个朝外的开口画一枚绿色三角：尖朝外，贴住那条边
+        const gapDefs = [['U', 1], ['R', 2], ['D', 4], ['L', 8]];
+        for (const [gd, gbit] of gapDefs) {
+          if ((mask & gbit) === 0) continue;
+          const gv = document.createElement('i');
+          gv.className = 'gear-gap gv-' + gd;
+          el.appendChild(gv);
+        }
+        // 整块齿轮贴图跟着转：以第一个开口为准
+        const firstDeg = (() => { const f = gapDefs.find(d3 => (mask & d3[1]) !== 0); return f ? { U: 0, R: 90, D: 180, L: 270 }[f[0]] : 0; })();
+        el.style.transform = 'rotate(' + firstDeg + 'deg)';
       }
       if (isPlayer) {
         el.classList.add('p');
         // 站在终点 / 表冠上时，别把图标盖掉：显示图标本身，用玩家色标出"你在这"
-        if (cell.extract || cell.goal) { el.textContent = cell.extract ? '⊛' : '◎'; continue; }
+        if (cell.extract || cell.goal) { if (!ART.crown) el.textContent = cell.extract ? '⊛' : '◎'; continue; }
         el.textContent = '●';
+        if (ART.player) { el.textContent = ''; setPlayerArt(el, ART.player); }
         continue;
       }
-      if (cell.goal) { el.textContent = '◎'; el.style.color = '#63d28a'; el.classList.add('goal'); continue; }
+      if (cell.goal) { if (ART.crown) { el.textContent = ''; el.style.backgroundImage = `url('${ART.crown.src}')`; el.style.backgroundSize = 'cover'; } else { el.textContent = '◎'; el.style.color = '#63d28a'; } el.classList.add('goal'); continue; }
       const m = monsterAt(p);
       if (m) {
         el.textContent = m.kind === 'chase' ? '追' : '巡';
+        const artM = m.kind === 'chase' ? ART.chase : ART.patrol;
+        if (artM) { el.textContent = ''; el.style.backgroundImage = `url('${artM.src}')`; el.style.backgroundSize = '118%'; el.style.backgroundPosition = 'center'; }
         el.classList.add(m.kind === 'chase' ? 'mc' : 'm');
         if (S.fx.freeze > 0) el.classList.add('frozen');
         const wr = document.createElement('i');
@@ -2662,28 +3236,29 @@ function paint(arr, o) {
         continue;
       }
       if (cell.extract && !isCollapsed) {
-        el.textContent = guarded ? '守' : '★';
+        if (ART.crown) { el.textContent = ''; el.style.backgroundSize = '124%'; el.style.backgroundPosition = 'center'; } else el.textContent = guarded ? '守' : '★';
         el.classList.add(guarded ? 'g' : 'e');
         continue;
       }
       if (cell.item && !S.taken.has(key(p)) && !isCollapsed) {
-        el.textContent = ITEM_INFO[cell.item.kind].sym;
+        const artIt = ART['item_' + cell.item.kind];
+        if (artIt) { el.textContent = ''; el.style.backgroundImage = `url('${artIt.src}')`; el.style.backgroundSize = 'cover'; }
+        else el.textContent = ITEM_INFO[cell.item.kind].sym;
         el.style.color = ITEM_INFO[cell.item.kind].color;
         if (cell.item.rich) el.classList.add('rich');
         continue;
       }
       if (cell.terrain === 'tide') {
-        el.textContent = cell.tideSealed ? '封' : '汐';
-        el.style.color = cell.tideSealed ? '#4a5666' : '#8fd8ff';
-        if (cell.tideSealed) el.classList.add('sealed');
+        // 不再写字：贴图在背景里，封住时加暗色遮罩表示锁死
+        el.style.color = '';
+        if (cell.tideSealed) { el.classList.add('sealed'); el.style.boxShadow = 'inset 0 0 0 2px #4a5666, inset 0 0 18px rgba(0,0,0,.75)'; }
         continue;
       }
-      if (cell.terrain === 'echo') { el.textContent = '回'; el.style.color = '#c9a6ff'; continue; }
-      if (cell.terrain === 'sticky') { el.textContent = '粘'; el.style.color = '#e8c47a'; continue; }
+      if (cell.terrain === 'echo') { continue; }
+      if (cell.terrain === 'sticky') { continue; }
       if (cell.terrain === 'empty') {
         const cd = S.collapsed.get(key(p));
-        el.textContent = cd ? ('空' + cd) : '空';
-        el.style.color = cd ? '#ff8b6b' : '#8b97a8';
+        if (cd) { const b = document.createElement('b'); b.textContent = cd; b.className = 'cd'; el.appendChild(b); }
         continue;
       }
       if (chaseNext.has(key(p))) { el.textContent = '!'; el.style.color = '#ff8a3d'; continue; }
@@ -2692,8 +3267,14 @@ function paint(arr, o) {
         if (pn > 0) { el.textContent = String(pn); el.style.color = '#e09090'; continue; }
       }
       if (cell.terrain === 'wind' && cell.windDir) {
-        el.textContent = ARROW[cell.windDir];
-        el.style.color = '#9fe0c4';
+        if (!ART.wind) { el.textContent = ARROW[cell.windDir]; el.style.color = '#9fe0c4'; }
+        else {
+          // 风口贴图栅格朝上，按风向旋转（上=0 右=90 下=180 左=270）
+          const deg = { U: 0, R: 90, D: 180, L: 270 }[cell.windDir] || 0;
+          el.style.backgroundImage = `url('${ART.wind.src}')`;
+          el.style.backgroundSize = 'cover';
+          el.style.transform = 'rotate(' + deg + 'deg)';
+        }
       }
     }
   }
@@ -3076,6 +3657,9 @@ document.querySelectorAll('#m-perks button').forEach(b => {
 renderMenu();
 document.getElementById('m-tutorial').addEventListener('click', () => { closeAllSheets(); startTutorial(); });
 document.getElementById('m-play').addEventListener('click', () => startRun('normal'));
+// 商店弹层开关
+document.getElementById('m-shop-open').addEventListener('click', () => { const sh = document.getElementById('m-shop'); if (sh) sh.classList.add('show'); });
+document.getElementById('m-shop-close').addEventListener('click', () => { const sh = document.getElementById('m-shop'); if (sh) sh.classList.remove('show'); });
 document.getElementById('tutdone-play').addEventListener('click', () => startRun('normal'));
 document.getElementById('tutdone-menu').addEventListener('click', () => {
   closeAllSheets();
@@ -3085,7 +3669,7 @@ document.getElementById('tutdone-menu').addEventListener('click', () => {
 // 不拦一下就会一次点击跳两句。
 document.getElementById('talk-next').addEventListener('click', (e) => { e.stopPropagation(); nextTalk(); });
 document.getElementById('talk').addEventListener('click', nextTalk);
-document.getElementById('help').addEventListener('click', () => document.getElementById('rules').classList.add('show'));
+document.getElementById('help').addEventListener('click', () => { buildRulesGrid(); document.getElementById('rules').classList.add('show'); });
 document.getElementById('rules-close').addEventListener('click', () => document.getElementById('rules').classList.remove('show'));
 
 const tilebox = document.getElementById('tilebox');
@@ -3111,6 +3695,20 @@ function fitBoard() {
   const s = Math.max(180, Math.min(b.clientWidth - 8, b.clientHeight - 8));
   cam.style.setProperty('--gridw', s + 'px');
 }
+// ── 蒸汽朋克 UI 外壳：上下黄铜包边、脚注（只是装饰层，不绑事件）──
+(function steampunkShell() {
+  const app = document.getElementById('app');
+  if (!app || document.getElementById('sp-top')) return;
+  const top = mk('sp-bar sp-top', 'sp-top', '<span class="sp-orn">✦</span><span class="sp-name">巨 钟</span><span class="sp-orn">✦</span><span class="sp-en">TICKBOUND</span>');
+  app.insertBefore(top, app.firstChild);
+  const foot = document.createElement('div'); foot.id = 'sp-foot';
+  foot.innerHTML = '<div class="sp-foot-in"><span>⚙ 铜壳如新 · 机芯尚温</span><span class="sp-dot">·</span><span>刻位定路，张力定命</span><span class="sp-dot">·</span><span>松手之前，一切皆可重算</span></div>';
+  app.appendChild(foot);
+  const bot = mk('sp-bar sp-bottom', 'sp-bottom', '<span class="sp-orn">❖</span><span class="sp-en">THE GREAT CLOCKWORK · 发条机芯</span><span class="sp-orn">❖</span>');
+  app.appendChild(bot);
+  document.body.classList.add('sp');
+})();
+
 fitBoard();
 window.addEventListener('resize', fitBoard);
 window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
@@ -3280,7 +3878,7 @@ if (typeof location !== 'undefined' && typeof document !== 'undefined' && locati
 
 </script>
 <div id="tbnav" style="display:none;position:fixed;top:6px;right:8px;z-index:95;gap:6px;font:12px/1.4 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
-<a href="/home.html" style="color:#ffd98a;background:rgba(20,26,34,.78);border:1px solid rgba(232,184,102,.45);border-radius:999px;padding:4px 10px;text-decoration:none">← 作品介绍</a>
+<a href="/" style="color:#ffd98a;background:rgba(20,26,34,.78);border:1px solid rgba(232,184,102,.45);border-radius:999px;padding:4px 10px;text-decoration:none">← 作品介绍</a>
 <a href="/book.html" style="color:#ffd98a;background:rgba(20,26,34,.78);border:1px solid rgba(232,184,102,.45);border-radius:999px;padding:4px 10px;text-decoration:none">项目书</a>
 </div>
 <script>if(location.protocol!=="file:"&&(location.pathname==="/play.html"||location.pathname==="/pure.html"||location.pathname==="/play")){var n=document.getElementById("tbnav");if(n)n.style.display="flex";}</script>
